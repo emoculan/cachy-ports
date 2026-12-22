@@ -100,34 +100,33 @@ bool isSafeLocalHttpUrl(const QString &raw) {
         return false;
     }
     for (QChar ch : rest) {
-        if (ch.isSpace() || ch == QLatin1Char('@') || ch == QLatin1Char('/')
-            || ch == QLatin1Char('?') || ch == QLatin1Char('#')) {
+        const ushort uc = ch.unicode();
+        if (uc < 0x20 || uc == 0x7f || ch.isSpace()
+            || ch == QLatin1Char('@') || ch == QLatin1Char('/') || ch == QLatin1Char('\\')
+            || ch == QLatin1Char('?') || ch == QLatin1Char('#')
+            || ch == QLatin1Char('%') || ch == QLatin1Char(';')) {
             return false;
         }
     }
-    const QUrl url(raw, QUrl::StrictMode);
-    if (!url.isValid() || url.isRelative()) {
-        return false;
-    }
-    if (!url.userInfo().isEmpty() || !url.path().isEmpty() || url.hasQuery() || url.hasFragment()) {
-        return false;
-    }
     const bool bracketedV6 = rest.startsWith(QLatin1Char('['));
+    QString rawHost;
     QString portStr;
     if (bracketedV6) {
         const qsizetype closeIdx = rest.indexOf(QLatin1String("]:"));
         if (closeIdx <= 1) {
             return false;
         }
+        rawHost = rest.mid(1, closeIdx - 1);
         portStr = rest.mid(closeIdx + 2);
     } else {
         const qsizetype colonIdx = rest.lastIndexOf(QLatin1Char(':'));
         if (colonIdx <= 0) {
             return false;
         }
+        rawHost = rest.left(colonIdx);
         portStr = rest.mid(colonIdx + 1);
     }
-    if (portStr.isEmpty() || portStr.size() > 5) {
+    if (portStr.isEmpty() || portStr.size() > 5 || portStr.startsWith(QLatin1Char('0'))) {
         return false;
     }
     for (QChar ch : portStr) {
@@ -135,11 +134,19 @@ bool isSafeLocalHttpUrl(const QString &raw) {
             return false;
         }
     }
-    const int port = url.port(-1);
-    if (port < 1 || port > 65535) {
+    bool portOk = false;
+    const int port = portStr.toInt(&portOk, 10);
+    if (!portOk || port < 1 || port > 65535) {
         return false;
     }
-    return isSafeLocalHost(url.host(), bracketedV6);
+    const QUrl url(raw, QUrl::StrictMode);
+    if (!url.isValid() || url.isRelative() || url.port(-1) != port
+        || !url.userInfo().isEmpty() || !url.path().isEmpty() || url.hasQuery() || url.hasFragment()) {
+        return false;
+    }
+    // Validate the unnormalized raw host directly (never QUrl::host()) so octal,
+    // hex, or shorthand IPv4 notations cannot be normalized into local addresses.
+    return isSafeLocalHost(rawHost, bracketedV6);
 }
 } // namespace
 
@@ -183,6 +190,11 @@ void CachyNativeProcess::detachProcess(QProcess *proc, int stopSignal) {
         proc->kill();
     } else if (stopSignal > 0) {
         proc->terminate();
+        QTimer::singleShot(3000, proc, [proc]() {
+            if (proc->state() != QProcess::NotRunning) {
+                proc->kill();
+            }
+        });
     }
 }
 
@@ -298,8 +310,9 @@ void CachyNativeProcess::startProcess() {
         }
         if (eof) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0)
-            const auto fin = m_stdoutDecoder.finalize();
-            if (fin.error == QStringDecoder::FinalizeResult::Error::InvalidCharacters) {
+            QChar tail[8];
+            const auto fin = m_stdoutDecoder.finalize(tail, 8);
+            if (fin.next > tail) {
                 chunk.append(QChar::ReplacementCharacter);
             }
 #endif
@@ -327,8 +340,9 @@ void CachyNativeProcess::startProcess() {
         }
         if (eof) {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0)
-            const auto fin = m_stderrDecoder.finalize();
-            if (fin.error == QStringDecoder::FinalizeResult::Error::InvalidCharacters) {
+            QChar tail[8];
+            const auto fin = m_stderrDecoder.finalize(tail, 8);
+            if (fin.next > tail) {
                 chunk.append(QChar::ReplacementCharacter);
             }
 #endif

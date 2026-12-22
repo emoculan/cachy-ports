@@ -187,8 +187,17 @@ TestCase {
         compare(client.execDetached(["/usr/bin/xdg-open", "http://[::ffff:1.1.1.1]:80"]), false)
         compare(client.execDetached(["/usr/bin/xdg-open", "http://[127.0.0.1]:8080"]), false)
         compare(client.execDetached(["/usr/bin/xdg-open", "http://::1:8080"]), false)
+        compare(client.execDetached(["/usr/bin/xdg-open", "http://012.0.0.1:80"]), false)
+        compare(client.execDetached(["/usr/bin/xdg-open", "http://0177.0.0.1:80"]), false)
+        compare(client.execDetached(["/usr/bin/xdg-open", "http://0x7f000001:80"]), false)
+        compare(client.execDetached(["/usr/bin/xdg-open", "http://127.1:80"]), false)
+        compare(client.execDetached(["/usr/bin/xdg-open", "http://2130706433:80"]), false)
+        compare(client.execDetached(["/usr/bin/xdg-open", "http://LOCALHOST:3000"]), false)
+        compare(client.execDetached(["/usr/bin/xdg-open", "http://127.0.0.1:0080"]), false)
         compare(client.execDetached(["/usr/bin/xdg-open", "http://localhost:+80"]), false)
         compare(client.execDetached(["/usr/bin/xdg-open", "http://localhost:3000/path"]), false)
+        compare(client.execDetached(["/usr/bin/xdg-open", "http://127.0.0.1:8080?"]), false)
+        compare(client.execDetached(["/usr/bin/xdg-open", "http://[::1]:80#"]), false)
         compare(client.execDetached(["/usr/bin/xdg-open", "javascript:alert(1)"]), false)
         // Empty wl-copy rejected.
         compare(client.execDetached(["/usr/bin/wl-copy"]), false)
@@ -211,7 +220,7 @@ TestCase {
         compare(proc.exitCode, 0)
         compare(proc.stdoutText, "cachy…şğü")
 
-        // Truncated trailing UTF-8 sequence at EOF produces a replacement character.
+        // Truncated trailing UTF-8 sequence at EOF produces a single replacement character.
         var badUtf8Done = false
         var badUtf8Proc = Qt.createQmlObject('import org.cachy.ports.bridge 1.0; CachyNativeProcess {}', testCase)
         badUtf8Proc.exited.connect(function() { badUtf8Done = true })
@@ -224,6 +233,21 @@ TestCase {
         badUtf8Proc.running = true
         tryVerify(function() { return badUtf8Done && !badUtf8Proc.running }, 4000)
         compare(badUtf8Proc.stdoutText, "abc\uFFFD")
+
+        // Mid-stream invalid UTF-8 byte must NOT emit a spurious trailing U+FFFD at EOF.
+        var midBadDone = false
+        var midBadProc = Qt.createQmlObject('import org.cachy.ports.bridge 1.0; CachyNativeProcess {}', testCase)
+        midBadProc.exited.connect(function() { midBadDone = true })
+        midBadProc.clearEnvironment = true
+        midBadProc.environment = { PATH: "/usr/bin:/bin", LC_ALL: "C" }
+        midBadProc.command = [
+            "/usr/bin/python3", "-I", "-B", "-c",
+            "import os; os.write(1, b'{\"msg\":\"\\xff\"}\\n')"
+        ]
+        midBadProc.running = true
+        tryVerify(function() { return midBadDone && !midBadProc.running }, 4000)
+        compare(midBadProc.stdoutText, "{\"msg\":\"\uFFFD\"}\n")
+        compare(JSON.parse(midBadProc.stdoutText).msg, "\uFFFD")
 
         // Exceeding the 4 MiB stdout cap aborts cleanly and detaches without blocking.
         var capDone = false

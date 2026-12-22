@@ -22,7 +22,6 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from urllib.parse import urlparse
 
 from PySide6.QtCore import Property, QObject, QProcess, Qt, Signal, Slot
 from PySide6.QtGui import QColor, QGuiApplication, QIcon, QPainter, QPen, QPixmap
@@ -164,35 +163,37 @@ def _is_safe_local_ipv4(ip: ipaddress.IPv4Address) -> bool:
 
 
 def is_safe_local_url(url: str) -> bool:
-    """Allow only http/https origin URLs pointing to localhost or a local/private IP with an explicit port."""
+    """Allow only lowercase http/https origin URLs pointing to localhost or a local/private IP with an explicit port."""
     raw = str(url or "")
-    if raw != raw.strip() or not raw:
-        return False
-    if any(ch.isspace() for ch in raw):
-        return False
-    try:
-        parsed = urlparse(raw)
-    except ValueError:
-        return False
-    if parsed.scheme not in ("http", "https"):
-        return False
-    if parsed.username or parsed.password:
-        return False
-    if parsed.path or parsed.params or parsed.query or parsed.fragment:
-        return False
-    authority = parsed.netloc
-    if not authority or "@" in authority:
-        return False
-    bracketed_v6 = authority.startswith("[")
-    if bracketed_v6:
-        if "]:" not in authority:
-            return False
-        host_part, port_part = authority[1:].split("]:", 1)
+    if raw.startswith("http://"):
+        rest = raw[7:]
+    elif raw.startswith("https://"):
+        rest = raw[8:]
     else:
-        if ":" not in authority:
+        return False
+    if not rest:
+        return False
+    if any(
+        ord(ch) < 0x20 or ord(ch) == 0x7F or ch.isspace() or ch in "@/\\?#;%"
+        for ch in rest
+    ):
+        return False
+    bracketed_v6 = rest.startswith("[")
+    if bracketed_v6:
+        if "]:" not in rest:
             return False
-        host_part, port_part = authority.rsplit(":", 1)
-    if not port_part.isascii() or not port_part.isdigit():
+        host_part, port_part = rest[1:].split("]:", 1)
+    else:
+        if ":" not in rest:
+            return False
+        host_part, port_part = rest.rsplit(":", 1)
+    if (
+        not port_part
+        or len(port_part) > 5
+        or port_part.startswith("0")
+        or not port_part.isascii()
+        or not port_part.isdigit()
+    ):
         return False
     port = int(port_part)
     if not (1 <= port <= 65535):

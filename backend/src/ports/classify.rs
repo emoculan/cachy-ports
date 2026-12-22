@@ -145,7 +145,12 @@ pub fn is_safe_local_url(url: &str) -> bool {
         return false;
     };
     if rest.is_empty()
-        || rest.bytes().any(|b| b.is_ascii_whitespace() || b == b'@' || b == b'/' || b == b'?' || b == b'#')
+        || rest.bytes().any(|b| {
+            b < 0x20
+                || b == 0x7f
+                || b.is_ascii_whitespace()
+                || matches!(b, b'@' | b'/' | b'\\' | b'?' | b'#' | b'%' | b';')
+        })
     {
         return false;
     }
@@ -160,7 +165,11 @@ pub fn is_safe_local_url(url: &str) -> bool {
         };
         (false, h, p)
     };
-    if port_s.is_empty() || !port_s.bytes().all(|b| b.is_ascii_digit()) {
+    if port_s.is_empty()
+        || port_s.len() > 5
+        || port_s.starts_with('0')
+        || !port_s.bytes().all(|b| b.is_ascii_digit())
+    {
         return false;
     }
     let Ok(port) = port_s.parse::<u16>() else {
@@ -260,6 +269,10 @@ mod tests {
         assert!(!is_safe_local_url("http://::1:8080"));
         assert!(!is_safe_local_url("http://[localhost]:8080"));
         assert!(!is_safe_local_url("http://localhost:+80"));
+        assert!(!is_safe_local_url("http://127.0.0.1:0080"));
+        assert!(!is_safe_local_url("http://012.0.0.1:80"));
+        assert!(!is_safe_local_url("http://127.0.0.1:80?"));
+        assert!(!is_safe_local_url("http://[::1%lo]:80"));
         assert!(!is_safe_local_url("http://localhost:0"));
         assert!(!is_safe_local_url("http://user@localhost:3000"));
         assert!(!is_safe_local_url("javascript:alert(1)"));

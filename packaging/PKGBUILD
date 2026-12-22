@@ -1,0 +1,134 @@
+# Maintainer: cachy-ports contributors
+# Split package for CachyOS KDE Network & Port Suite (v0.5.0):
+#   cachy-ports-core             native Rust backend/D-Bus/KRunner/CLI + Qt6 QML bridge + compat QML
+#   cachy-port-doctor            native Port Doctor app (PySide6 + SNI tray + single-instance)
+#   plasma6-applets-cachy-ports  Ports Plasma 6 applet (org.cachy.ports, zero plasma5support)
+#
+# Upstream QML/assets and license texts remain vendored under vendor/ at pinned
+# commits listed in vendor/UPSTREAM.json and checksummed in vendor/SHA256SUMS.
+
+pkgbase=cachy-ports
+pkgname=('cachy-ports-core' 'cachy-port-doctor' 'plasma6-applets-cachy-ports')
+pkgver=0.5.0
+pkgrel=1
+pkgdesc="CachyOS KDE network & port management suite (Rust backend/D-Bus/KRunner + Qt6 QML UI)"
+arch=('x86_64')
+url="https://github.com/RohitKaushal7/omarchy-ports"
+license=('MIT')
+makedepends=('rust' 'cmake' 'ninja' 'python' 'qt6-base' 'qt6-declarative')
+checkdepends=('pyside6' 'kirigami' 'dbus' 'systemd')
+options=(!lto)
+source=()
+sha256sums=()
+
+_repo_root="$(realpath "${CACHY_PORTS_REPO:-$startdir/..}")"
+
+build() {
+  cd "$_repo_root"
+  PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B scripts/verify-upstream
+  cargo build --release --locked --manifest-path "$_repo_root/Cargo.toml"
+  cmake -S "$_repo_root/src/qml_plugin" -B "$_repo_root/target/qml" -G Ninja -DCMAKE_BUILD_TYPE=Release
+  cmake --build "$_repo_root/target/qml"
+}
+
+check() {
+  cd "$_repo_root"
+  export PYTHONDONTWRITEBYTECODE=1
+  /usr/bin/python3 -B scripts/verify-upstream
+  cargo test --release --locked --manifest-path "$_repo_root/Cargo.toml"
+  /usr/bin/python3 -B -m unittest discover -s tests/ports -p 'test_*.py'
+  /usr/bin/python3 -B -m unittest discover -s tests/port_doctor -p 'test_*.py'
+  QML_IMPORT_PATH="$_repo_root/src/qml:$_repo_root/target/qml" QT_QPA_PLATFORM=offscreen \
+    /usr/lib/qt6/bin/qmltestrunner -input "$_repo_root/tests/qml"
+  QML_IMPORT_PATH="$_repo_root/src/qml:$_repo_root/target/qml" QT_QPA_PLATFORM=offscreen \
+    /usr/lib/qt6/bin/qmltestrunner -input "$_repo_root/tests/ports/qml"
+}
+
+package_cachy-ports-core() {
+  pkgdesc="Native Rust backend, D-Bus/KRunner daemon, CLI, Qt6 QML bridge and compat QML module"
+  depends=('qt6-base' 'qt6-declarative' 'kirigami' 'ttf-jetbrains-mono-nerd' 'noto-fonts')
+  optdepends=(
+    'docker: attribute published Docker container ports via local socket'
+    'podman: attribute published Podman/Distrobox container ports via local socket'
+    'tailscale: automatically discover online tailnet peers via tailscaled.sock'
+  )
+
+  install -Dm755 "$_repo_root/target/release/cachy-ports" "$pkgdir/usr/bin/cachy-ports"
+  ln -s cachy-ports "$pkgdir/usr/bin/cachy-ports-helper"
+
+  # Native Qt6 QML bridge plugin (org.cachy.ports.bridge 1.0) — retires plasma5support.
+  install -Dm755 "$_repo_root/target/qml/org/cachy/ports/bridge/libCachyPortsBridge.so" \
+    "$pkgdir/usr/lib/qt6/qml/org/cachy/ports/bridge/libCachyPortsBridge.so"
+  install -Dm644 "$_repo_root/target/qml/org/cachy/ports/bridge/qmldir" \
+    "$pkgdir/usr/lib/qt6/qml/org/cachy/ports/bridge/qmldir"
+
+  # Omarchy/Plasma compat QML module (qs.Commons / qs.Ui).
+  install -d "$pkgdir/usr/lib/qt6/qml"
+  cp -a "$_repo_root/src/qml/qs" "$pkgdir/usr/lib/qt6/qml/qs"
+
+  # Systemd user unit, D-Bus session activation, and KRunner D-Bus plugin.
+  install -Dm644 "$_repo_root/packaging/cachy-ports.service" \
+    "$pkgdir/usr/lib/systemd/user/cachy-ports.service"
+  install -Dm644 "$_repo_root/packaging/org.cachy.Ports1.service" \
+    "$pkgdir/usr/share/dbus-1/services/org.cachy.Ports1.service"
+  install -Dm644 "$_repo_root/packaging/plasma-runner-cachy-ports.desktop" \
+    "$pkgdir/usr/share/krunner/dbusplugins/plasma-runner-cachy-ports.desktop"
+
+  # Shell completions (bash, zsh, fish).
+  install -d "$pkgdir/usr/share/bash-completion/completions" \
+             "$pkgdir/usr/share/zsh/site-functions" \
+             "$pkgdir/usr/share/fish/vendor_completions.d"
+  "$_repo_root/target/release/cachy-ports" completions bash \
+    > "$pkgdir/usr/share/bash-completion/completions/cachy-ports"
+  "$_repo_root/target/release/cachy-ports" completions zsh \
+    > "$pkgdir/usr/share/zsh/site-functions/_cachy-ports"
+  "$_repo_root/target/release/cachy-ports" completions fish \
+    > "$pkgdir/usr/share/fish/vendor_completions.d/cachy-ports.fish"
+
+  # MIT licenses for this package and the vendored upstream projects.
+  install -Dm644 "$_repo_root/LICENSE" "$pkgdir/usr/share/licenses/cachy-ports-core/LICENSE"
+  install -Dm644 "$_repo_root/NOTICE.md" "$pkgdir/usr/share/licenses/cachy-ports-core/NOTICE.md"
+  install -Dm644 "$_repo_root/vendor/upstream/omarchy-port-doctor/LICENSE" \
+    "$pkgdir/usr/share/licenses/cachy-ports-core/LICENSE.omarchy-port-doctor"
+  install -Dm644 "$_repo_root/vendor/upstream/omarchy-ports/LICENSE" \
+    "$pkgdir/usr/share/licenses/cachy-ports-core/LICENSE.omarchy-ports"
+  install -Dm644 "$_repo_root/vendor/omarchy-shell-compat/LICENSE" \
+    "$pkgdir/usr/share/licenses/cachy-ports-core/LICENSE.omarchy"
+}
+
+package_cachy-port-doctor() {
+  pkgdesc="Port Doctor: KDE network topology, device inspector and listening-port viewer"
+  depends=('cachy-ports-core' 'pyside6' 'kstatusnotifieritem' 'python')
+
+  install -Dm755 "$_repo_root/scripts/cachy-port-doctor" "$pkgdir/usr/bin/cachy-port-doctor"
+  install -d "$pkgdir/usr/lib/cachy-ports"
+  cp -a "$_repo_root/src/cachy_port_doctor" "$pkgdir/usr/lib/cachy-ports/"
+
+  install -Dm644 "$_repo_root/packaging/cachy-port-doctor.desktop" \
+    "$pkgdir/usr/share/applications/cachy-port-doctor.desktop"
+  install -Dm644 "$_repo_root/packaging/cachy-port-doctor.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/cachy-port-doctor.svg"
+
+  install -Dm644 "$_repo_root/LICENSE" "$pkgdir/usr/share/licenses/cachy-port-doctor/LICENSE"
+  install -Dm644 "$_repo_root/vendor/upstream/omarchy-port-doctor/LICENSE" \
+    "$pkgdir/usr/share/licenses/cachy-port-doctor/LICENSE.omarchy-port-doctor"
+}
+
+package_plasma6-applets-cachy-ports() {
+  pkgdesc="Ports: native Plasma 6 applet listing local listening sockets and containers"
+  depends=('cachy-ports-core' 'libplasma' 'kirigami'
+           'ttf-jetbrains-mono-nerd' 'noto-fonts' 'xdg-utils' 'wl-clipboard')
+  optdepends=(
+    'docker: attribute published ports to Docker containers and stop them'
+    'podman: attribute published ports to Podman/Distrobox containers and stop them'
+    'cachy-port-doctor: inspect full network topology and open ports in Port Doctor'
+  )
+
+  install -d "$pkgdir/usr/share/plasma/plasmoids/org.cachy.ports"
+  cp -a "$_repo_root/src/ports/package/." \
+    "$pkgdir/usr/share/plasma/plasmoids/org.cachy.ports/"
+
+  install -Dm644 "$_repo_root/LICENSE" "$pkgdir/usr/share/licenses/plasma6-applets-cachy-ports/LICENSE"
+  install -Dm644 "$_repo_root/vendor/upstream/omarchy-ports/LICENSE" \
+    "$pkgdir/usr/share/licenses/plasma6-applets-cachy-ports/LICENSE.omarchy-ports"
+}

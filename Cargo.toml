@@ -1,0 +1,26 @@
+[package]
+name = "cachy-ports"
+version = "0.5.0"
+edition = "2024"
+license = "MIT"
+description = "Native Rust backend, D-Bus daemon, KRunner plugin, helper and CLI for CachyOS Port Doctor and Ports"
+
+[lib]
+name = "cachy_ports"
+path = "backend/src/lib.rs"
+
+[[bin]]
+name = "cachy-ports"
+path = "backend/src/main.rs"
+
+[dependencies]
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
+zbus = "5"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+
+  <group name="General">
+    <entry name="refreshIntervalSec" type="Int">
+      <label>Seconds between scans. Opening the panel always scans immediately.</label>
+      <default>5</default>
+    </entry>
+    <entry name="iconAlert" type="String">
+      <label>When the bar icon turns the urgent colour. Never keeps it the same colour as the rest of the bar.</label>
+      <default>Network</default>
+    </entry>
+    <entry name="ignoredPorts" type="String">
+      <label>Comma-separated ports or ranges to leave out, e.g. 53,631,8000-8010.</label>
+      <default>53,631,5353</default>
+    </entry>
+    <entry name="hiddenNames" type="String">
+      <label>Comma-separated process, container, service or guessed names to leave out, e.g. spotify,kdeconnectd.</label>
+      <default></default>
+    </entry>
+    <entry name="showSystem" type="Bool">
+      <label>List sockets owned by root or other users. Off shows only your processes and containers.</label>
+      <default>true</default>
+    </entry>
+    <entry name="showGuesses" type="Bool">
+      <label>Name sockets with a hidden owner after the service that usually uses the port, or the VPN whose interface they are bound to.</label>
+      <default>true</default>
+    </entry>
+    <entry name="includeDocker" type="Bool">
+      <label>Attribute published ports to the containers that own them.</label>
+      <default>true</default>
+    </entry>
+    <entry name="includeUdp" type="Bool">
+      <label>List UDP sockets as well as TCP listeners.</label>
+      <default>false</default>
+    </entry>
+    <entry name="confirmActions" type="Bool">
+      <label>Ask before terminating, killing or stopping. Off acts immediately.</label>
+      <default>true</default>
+    </entry>
+    <entry name="themeMode" type="String">
+      <label>Visual theme: Omarchy dark defaults or Follow Plasma desktop theme.</label>
+      <default>omarchy</default>
+    </entry>
+  </group>
+</kcfg>

@@ -1,0 +1,4 @@
+PLATFORM offscreen
+ROOTS [('QQuickWindow', True)]
+VISIBLE True SIZE 328 188
+GRAB True 328 188

@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "cachy-ports contributors"
+      }
+    ],
+    "Category": "System Information",
+    "Description": "Native CachyOS/KDE Plasma 6 listener monitor for local sockets, Docker/Podman containers, and systemd units.",
+    "Icon": "network-wired",
+    "Id": "org.cachy.ports",
+    "License": "MIT",
+    "Name": "Ports",
+    "Version": "0.5.0",
+    "Website": "https://github.com/RohitKaushal7/omarchy-ports"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

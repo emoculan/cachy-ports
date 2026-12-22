@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.cachy.Ports1
+Exec=/usr/bin/cachy-ports daemon
+SystemdService=cachy-ports.service

@@ -1,0 +1,6 @@
+[Applets][4]
+immutability=1
+plugin=org.example.probe
+
+[Applets][4][Configuration]
+geometry=2,2,749,128

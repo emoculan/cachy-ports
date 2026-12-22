@@ -1,0 +1,4 @@
+PLATFORM offscreen
+WARN file:///tmp/opencode/research/analysis/probes/plasma_dialog.qml:15:5: Cannot assign object of type "Timer" to property of type "QQuickItem*" as the former is neither the same as the latter nor a sub-class of it.
+ROOTS []
+RC 0

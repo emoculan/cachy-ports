@@ -1,0 +1,374 @@
+# Packaging build + isolated install/remove verification
+date: 2026-12-18T22:54:54Z
+cmd: (cd packaging && PKGDEST=<tmp> makepkg -f -d --nodeps)
+
+==> cachy-ports 0.2.0-1 (Cts 19 Ara 2026 01:54:55) paketi oluşturuluyor
+==> UYARI: Bağımlılık kontrolleri atlanıyor.
+==> Kaynaklar getiriliyor...
+==> Kaynaklar açılıyor...
+==> Mevcut $pkgdir/ dizini kaldırılıyor ...
+==> build() işlemine başlanıyor...
+verify-upstream: 3 pins, 88 files verified
+==> check() işlemine başlanıyor...
+verify-upstream: 3 pins, 88 files verified
+test_gateway_and_self (test_classify.ClassifyTests.test_gateway_and_self) ... ok
+test_name_driven (test_classify.ClassifyTests.test_name_driven) ... ok
+test_port_driven (test_classify.ClassifyTests.test_port_driven) ... ok
+test_rtsp_with_computer_services_is_not_a_camera (test_classify.ClassifyTests.test_rtsp_with_computer_services_is_not_a_camera) ... ok
+test_unknown_stays_unknown (test_classify.ClassifyTests.test_unknown_stays_unknown) ... ok
+test_vendor_driven (test_classify.ClassifyTests.test_vendor_driven) ... ok
+test_devicetree_fallback_for_arm_boards (test_identity.IdentityTests.test_devicetree_fallback_for_arm_boards) ... ok
+test_dmi_product_and_vendor (test_identity.IdentityTests.test_dmi_product_and_vendor) ... ok
+test_fields_are_capped_and_printable (test_identity.IdentityTests.test_fields_are_capped_and_printable) ... ok
+test_junk_firmware_strings_become_empty (test_identity.IdentityTests.test_junk_firmware_strings_become_empty) ... ok
+test_label_falls_back_to_model_then_generic (test_identity.IdentityTests.test_label_falls_back_to_model_then_generic) ... ok
+test_missing_sysfs_is_not_an_error (test_identity.IdentityTests.test_missing_sysfs_is_not_an_error) ... ok
+test_cgnat_is_private_not_internet (test_machine.AddressFormTests.test_cgnat_is_private_not_internet) ... ok
+test_ipv4_mapped_ipv6_unwraps (test_machine.AddressFormTests.test_ipv4_mapped_ipv6_unwraps) ... ok
+test_cli_accepts_profiles (test_machine.MachineTests.test_cli_accepts_profiles) ... ok
+test_cli_machine_smoke (test_machine.MachineTests.test_cli_machine_smoke) ... ok
+test_cli_rejects_unknown_modes (test_machine.MachineTests.test_cli_rejects_unknown_modes) ... usage: port-doctor.py {lan|lan-quick|machine}
+usage: port-doctor.py {lan|lan-quick|machine}
+usage: port-doctor.py {lan|lan-quick|machine}
+ok
+test_connections_and_kinds (test_machine.MachineTests.test_connections_and_kinds) ... ok
+test_empty_proc_is_an_empty_snapshot (test_machine.MachineTests.test_empty_proc_is_an_empty_snapshot) ... ok
+test_listeners_and_scope (test_machine.MachineTests.test_listeners_and_scope) ... ok
+test_machine_payload_classifies_against_local_subnets (test_machine.MachineTests.test_machine_payload_classifies_against_local_subnets)
+The CLI path must derive lan_cidrs itself (an earlier version ... ok
+test_compression_loop_is_rejected (test_names.NameCodecTests.test_compression_loop_is_rejected) ... ok
+test_compression_pointer (test_names.NameCodecTests.test_compression_pointer) ... ok
+test_encode_read_roundtrip (test_names.NameCodecTests.test_encode_read_roundtrip) ... ok
+test_truncated_label_is_rejected (test_names.NameCodecTests.test_truncated_label_is_rejected) ... ok
+test_empty_input_short_circuits (test_names.ParseTests.test_empty_input_short_circuits) ... ok
+test_garbage_is_safe (test_names.ParseTests.test_garbage_is_safe) ... ok
+test_ptr_answer_maps_back_to_ip (test_names.ParseTests.test_ptr_answer_maps_back_to_ip) ... ok
+test_query_packet_shape (test_names.ParseTests.test_query_packet_shape) ... ok
+test_unrelated_answers_are_ignored (test_names.ParseTests.test_unrelated_answers_are_ignored) ... ok
+test_gateways_and_neighbors (test_net.InterfaceTests.test_gateways_and_neighbors) ... ok
+test_parse_interfaces (test_net.InterfaceTests.test_parse_interfaces) ... ok
+test_private_ranges (test_net.ScannableTests.test_private_ranges) ... ok
+test_public_and_special_ranges (test_net.ScannableTests.test_public_and_special_ranges) ... ok
+test_host_route_scans_itself (test_net.WindowTests.test_host_route_scans_itself) ... ok
+test_slash24_keeps_hosts (test_net.WindowTests.test_slash24_keeps_hosts) ... ok
+test_tiny_prefix_honored (test_net.WindowTests.test_tiny_prefix_honored) ... ok
+test_wide_prefix_collapses_to_slash24 (test_net.WindowTests.test_wide_prefix_collapses_to_slash24) ... ok
+test_agents_md_is_ignored (test_packaging.InstructionFileTests.test_agents_md_is_ignored) ... ok
+test_no_agent_instruction_files_tracked (test_packaging.InstructionFileTests.test_no_agent_instruction_files_tracked) ... skipped 'not a git checkout; the tracked-file check needs git'
+test_default_section_valid (test_packaging.ManifestTests.test_default_section_valid) ... ok
+test_entry_point_exists (test_packaging.ManifestTests.test_entry_point_exists) ... ok
+test_identity (test_packaging.ManifestTests.test_identity) ... ok
+test_preview_present (test_packaging.ManifestTests.test_preview_present) ... ok
+test_readme_license_security_present (test_packaging.ManifestTests.test_readme_license_security_present) ... ok
+test_required_keys (test_packaging.ManifestTests.test_required_keys) ... ok
+test_version_matches_package (test_packaging.ManifestTests.test_version_matches_package) ... ok
+test_no_extra_dependencies (test_packaging.SourceHygieneTests.test_no_extra_dependencies) ... ok
+test_no_shell_execution (test_packaging.SourceHygieneTests.test_no_shell_execution) ... ok
+test_qml_text_is_plain (test_packaging.SourceHygieneTests.test_qml_text_is_plain)
+Every raw Text block renders PlainText (network-derived strings ... ok
+test_controller_failure_does_not_break_the_scan (test_scan.ControllerMergeTests.test_controller_failure_does_not_break_the_scan) ... ok
+test_controller_vouches_for_a_sleeping_local (test_scan.ControllerMergeTests.test_controller_vouches_for_a_sleeping_local) ... ok
+test_falsy_controller_return_means_not_configured (test_scan.ControllerMergeTests.test_falsy_controller_return_means_not_configured) ... ok
+test_filtered_remote_stays_presence_only (test_scan.ControllerMergeTests.test_filtered_remote_stays_presence_only) ... ok
+test_local_hosts_get_network_labels_by_subnet (test_scan.ControllerMergeTests.test_local_hosts_get_network_labels_by_subnet) ... ok
+test_malformed_controller_mac_cannot_kill_the_scan (test_scan.ControllerMergeTests.test_malformed_controller_mac_cannot_kill_the_scan) ... ok
+test_passive_mode_never_calls_the_controller (test_scan.ControllerMergeTests.test_passive_mode_never_calls_the_controller) ... ok
+test_remote_host_cap (test_scan.ControllerMergeTests.test_remote_host_cap) ... ok
+test_remote_hosts_join_with_ports_names_and_labels (test_scan.ControllerMergeTests.test_remote_hosts_join_with_ports_names_and_labels) ... ok
+test_slow_controller_is_abandoned_at_its_budget (test_scan.ControllerMergeTests.test_slow_controller_is_abandoned_at_its_budget) ... ok
+test_thread_creation_failure_does_not_break_the_scan (test_scan.ControllerMergeTests.test_thread_creation_failure_does_not_break_the_scan) ... ok
+test_link_local_only_is_passive (test_scan.InterfaceChoiceTests.test_link_local_only_is_passive) ... ok
+test_point_to_point_vpn_never_beats_the_lan (test_scan.InterfaceChoiceTests.test_point_to_point_vpn_never_beats_the_lan) ... ok
+test_deadline_bounds_a_slow_network (test_scan.ScanTests.test_deadline_bounds_a_slow_network) ... ok
+test_discovery_answers_merge_and_are_not_reprobed (test_scan.ScanTests.test_discovery_answers_merge_and_are_not_reprobed) ... ok
+test_gateways_seed_liveness (test_scan.ScanTests.test_gateways_seed_liveness) ... ok
+test_hosts_ports_and_roles (test_scan.ScanTests.test_hosts_ports_and_roles) ... ok
+test_names_for_uses_the_real_lookup_path (test_scan.ScanTests.test_names_for_uses_the_real_lookup_path)
+Regression: _names_for must actually collect resolver answers ... ok
+test_no_private_interface_sends_no_probes (test_scan.ScanTests.test_no_private_interface_sends_no_probes) ... ok
+test_refused_still_marks_alive (test_scan.ScanTests.test_refused_still_marks_alive) ... ok
+test_unscannable_gateway_is_not_seeded (test_scan.ScanTests.test_unscannable_gateway_is_not_seeded) ... ok
+test_identity_present_and_self_hostname_backfilled (test_scanner.LanPayloadTests.test_identity_present_and_self_hostname_backfilled) ... ok
+test_scan_failure_still_carries_identity_shape (test_scanner.LanPayloadTests.test_scan_failure_still_carries_identity_shape) ... ok
+test_identity_present (test_scanner.MachinePayloadTests.test_identity_present) ... ok
+test_all_ports_sorted (test_services.PortTableTests.test_all_ports_sorted) ... ok
+test_describe_known_and_unknown (test_services.PortTableTests.test_describe_known_and_unknown) ... ok
+test_discovery_ports_are_a_subset (test_services.PortTableTests.test_discovery_ports_are_a_subset) ... ok
+test_every_entry_has_a_known_class (test_services.PortTableTests.test_every_entry_has_a_known_class) ... ok
+test_ports_are_valid_tcp (test_services.PortTableTests.test_ports_are_valid_tcp) ... ok
+test_api_key_rides_the_header (test_unifi.CensusTests.test_api_key_rides_the_header) ... ok
+test_client_cap_is_enforced (test_unifi.CensusTests.test_client_cap_is_enforced) ... ok
+test_clients_and_networks_normalize (test_unifi.CensusTests.test_clients_and_networks_normalize) ... ok
+test_config_host_is_revalidated_before_the_key_rides (test_unifi.CensusTests.test_config_host_is_revalidated_before_the_key_rides) ... ok
+test_failure_is_an_error_string_not_an_exception (test_unifi.CensusTests.test_failure_is_an_error_string_not_an_exception) ... ok
+test_malformed_mac_is_discarded (test_unifi.CensusTests.test_malformed_mac_is_discarded) ... ok
+test_network_for_ip (test_unifi.CensusTests.test_network_for_ip) ... ok
+test_non_list_data_never_raises (test_unifi.CensusTests.test_non_list_data_never_raises) ... ok
+test_oversized_response_is_rejected (test_unifi.CensusTests.test_oversized_response_is_rejected) ... ok
+test_absent_files_mean_not_configured (test_unifi.ConfigTests.test_absent_files_mean_not_configured) ... ok
+test_hostname_is_rejected (test_unifi.ConfigTests.test_hostname_is_rejected) ... ok
+test_link_local_and_loopback_are_rejected (test_unifi.ConfigTests.test_link_local_and_loopback_are_rejected) ... ok
+test_missing_key_is_reported (test_unifi.ConfigTests.test_missing_key_is_reported) ... ok
+test_parses_env_file (test_unifi.ConfigTests.test_parses_env_file) ... ok
+test_public_host_is_rejected (test_unifi.ConfigTests.test_public_host_is_rejected) ... ok
+test_shared_unifi_env_convention_is_read (test_unifi.ConfigTests.test_shared_unifi_env_convention_is_read) ... ok
+test_absent_paths_are_still_not_configured (test_unifi.PrivateConfigTests.test_absent_paths_are_still_not_configured) ... ok
+test_config_read_is_bounded (test_unifi.PrivateConfigTests.test_config_read_is_bounded) ... ok
+test_dangling_symlink_is_rejected_not_treated_as_absent (test_unifi.PrivateConfigTests.test_dangling_symlink_is_rejected_not_treated_as_absent) ... ok
+test_default_fallback_to_unifi_env_when_port_doctor_file_is_absent (test_unifi.PrivateConfigTests.test_default_fallback_to_unifi_env_when_port_doctor_file_is_absent) ... ok
+test_directory_is_rejected (test_unifi.PrivateConfigTests.test_directory_is_rejected) ... ok
+test_each_group_or_other_bit_is_rejected (test_unifi.PrivateConfigTests.test_each_group_or_other_bit_is_rejected) ... ok
+test_empty_override_falls_through_to_home_paths (test_unifi.PrivateConfigTests.test_empty_override_falls_through_to_home_paths) ... ok
+test_fd_is_closed_when_permission_validation_fails (test_unifi.PrivateConfigTests.test_fd_is_closed_when_permission_validation_fails) ... ok
+test_fd_is_closed_when_read_fails (test_unifi.PrivateConfigTests.test_fd_is_closed_when_read_fails) ... ok
+test_fifo_is_rejected_without_blocking (test_unifi.PrivateConfigTests.test_fifo_is_rejected_without_blocking) ... ok
+test_fifo_type_from_fstat_is_rejected (test_unifi.PrivateConfigTests.test_fifo_type_from_fstat_is_rejected) ... ok
+test_foreign_uid_from_patched_fstat_is_rejected (test_unifi.PrivateConfigTests.test_foreign_uid_from_patched_fstat_is_rejected) ... ok
+test_fstat_before_read_uses_the_same_descriptor_under_replacement (test_unifi.PrivateConfigTests.test_fstat_before_read_uses_the_same_descriptor_under_replacement) ... ok
+test_insecure_default_port_doctor_file_falls_back_to_private_unifi_env (test_unifi.PrivateConfigTests.test_insecure_default_port_doctor_file_falls_back_to_private_unifi_env) ... ok
+test_insecure_file_is_not_treated_as_absent (test_unifi.PrivateConfigTests.test_insecure_file_is_not_treated_as_absent) ... ok
+test_insecure_override_is_not_loaded (test_unifi.PrivateConfigTests.test_insecure_override_is_not_loaded) ... ok
+test_invalid_metadata_is_not_read_or_parsed (test_unifi.PrivateConfigTests.test_invalid_metadata_is_not_read_or_parsed) ... ok
+test_keys_past_the_byte_bound_are_ignored (test_unifi.PrivateConfigTests.test_keys_past_the_byte_bound_are_ignored) ... ok
+test_later_private_file_is_used_when_earlier_file_is_insecure (test_unifi.PrivateConfigTests.test_later_private_file_is_used_when_earlier_file_is_insecure) ... ok
+test_override_path_is_used_when_private (test_unifi.PrivateConfigTests.test_override_path_is_used_when_private) ... ok
+test_owner_read_only_0400_regular_file_is_accepted (test_unifi.PrivateConfigTests.test_owner_read_only_0400_regular_file_is_accepted) ... ok
+test_private_0600_regular_file_is_accepted (test_unifi.PrivateConfigTests.test_private_0600_regular_file_is_accepted) ... ok
+test_symlink_to_a_private_file_is_rejected (test_unifi.PrivateConfigTests.test_symlink_to_a_private_file_is_rejected) ... ok
+test_world_readable_0644_is_rejected (test_unifi.PrivateConfigTests.test_world_readable_0644_is_rejected) ... ok
+test_certificate_verification_defaults_on (test_unifi_transport.TransportTests.test_certificate_verification_defaults_on) ... ok
+test_environment_proxy_cannot_receive_controller_connection (test_unifi_transport.TransportTests.test_environment_proxy_cannot_receive_controller_connection) ... ok
+test_error_text_does_not_expose_api_key (test_unifi_transport.TransportTests.test_error_text_does_not_expose_api_key) ... ok
+test_explicit_certificate_opt_out_still_works (test_unifi_transport.TransportTests.test_explicit_certificate_opt_out_still_works) ... ok
+test_http_error_reports_only_status_and_closes_response (test_unifi_transport.TransportTests.test_http_error_reports_only_status_and_closes_response) ... ok
+test_redirects_never_forward_credentials (test_unifi_transport.TransportTests.test_redirects_never_forward_credentials) ... ok
+test_tls_context_applies_verification_choice (test_unifi_transport.TransportTests.test_tls_context_applies_verification_choice) ... ok
+
+----------------------------------------------------------------------
+Ran 126 tests in 1.946s
+
+OK (skipped=1)
+test_editable_inputs_exist_only_while_the_panel_is_open (test_panel_markup.ClipboardTests.test_editable_inputs_exist_only_while_the_panel_is_open) ... ok
+test_the_checker_catches_an_input_that_outlives_the_panel (test_panel_markup.ClipboardTests.test_the_checker_catches_an_input_that_outlives_the_panel) ... ok
+test_the_checker_passes_an_input_built_per_open (test_panel_markup.ClipboardTests.test_the_checker_passes_an_input_built_per_open) ... ok
+test_the_panel_and_the_helper_give_the_same_note (test_panel_markup.DockerNoteTests.test_the_panel_and_the_helper_give_the_same_note) ... ok
+test_durations_go_through_style_duration (test_panel_markup.MotionTests.test_durations_go_through_style_duration) ... ok
+test_every_text_item_is_plain_text (test_panel_markup.PlainTextTests.test_every_text_item_is_plain_text) ... ok
+test_the_checker_catches_a_text_left_at_auto_text (test_panel_markup.PlainTextTests.test_the_checker_catches_a_text_left_at_auto_text) ... ok
+test_qml (test_panel_qml.QmlTests.test_qml) ... ok
+test_a_socket_only_the_manager_holds_is_never_signalled (test_ports.BuildListenersTests.test_a_socket_only_the_manager_holds_is_never_signalled) ... ok
+test_container_without_a_visible_host_socket_is_still_listed (test_ports.BuildListenersTests.test_container_without_a_visible_host_socket_is_still_listed) ... ok
+test_different_processes_on_one_port_stay_separate (test_ports.BuildListenersTests.test_different_processes_on_one_port_stay_separate) ... ok
+test_dual_stack_sockets_of_one_process_become_one_listener (test_ports.BuildListenersTests.test_dual_stack_sockets_of_one_process_become_one_listener) ... ok
+test_hidden_sockets_on_popular_service_ports_get_guesses (test_ports.BuildListenersTests.test_hidden_sockets_on_popular_service_ports_get_guesses) ... ok
+test_ignored_ports_are_dropped (test_ports.BuildListenersTests.test_ignored_ports_are_dropped) ... ok
+test_ipv6_address_is_bracketed_in_url (test_ports.BuildListenersTests.test_ipv6_address_is_bracketed_in_url) ... ok
+test_named_process_on_a_vpn_interface_keeps_its_name (test_ports.BuildListenersTests.test_named_process_on_a_vpn_interface_keeps_its_name) ... ok
+test_other_interfaces_leave_the_port_guess (test_ports.BuildListenersTests.test_other_interfaces_leave_the_port_guess) ... ok
+test_process_of_another_user_is_read_only (test_ports.BuildListenersTests.test_process_of_another_user_is_read_only) ... ok
+test_process_that_exited_before_it_was_described_is_read_only (test_ports.BuildListenersTests.test_process_that_exited_before_it_was_described_is_read_only) ... ok
+test_process_without_a_verifiable_start_time_cannot_be_signalled (test_ports.BuildListenersTests.test_process_without_a_verifiable_start_time_cannot_be_signalled) ... ok
+test_published_container_claims_the_anonymous_host_sockets (test_ports.BuildListenersTests.test_published_container_claims_the_anonymous_host_sockets) ... ok
+test_real_process_name_beats_the_port_guess (test_ports.BuildListenersTests.test_real_process_name_beats_the_port_guess) ... ok
+test_scoped_vpn_ipv6_socket_is_vpn_with_a_working_url (test_ports.BuildListenersTests.test_scoped_vpn_ipv6_socket_is_vpn_with_a_working_url) ... ok
+test_socket_activation_belongs_to_the_service_not_the_manager (test_ports.BuildListenersTests.test_socket_activation_belongs_to_the_service_not_the_manager) ... ok
+test_socket_bound_to_a_vpn_interface_is_guessed_from_it (test_ports.BuildListenersTests.test_socket_bound_to_a_vpn_interface_is_guessed_from_it) ... ok
+test_socket_shared_by_forked_workers_belongs_to_lowest_pid (test_ports.BuildListenersTests.test_socket_shared_by_forked_workers_belongs_to_lowest_pid) ... ok
+test_sorted_by_port_then_protocol (test_ports.BuildListenersTests.test_sorted_by_port_then_protocol) ... ok
+test_tailscaled_random_port_sockets_are_guessed_as_tailscale (test_ports.BuildListenersTests.test_tailscaled_random_port_sockets_are_guessed_as_tailscale) ... ok
+test_udp_has_no_url_or_browser_actions (test_ports.BuildListenersTests.test_udp_has_no_url_or_browser_actions) ... ok
+test_unknown_owner_on_a_well_known_port_gets_a_guess (test_ports.BuildListenersTests.test_unknown_owner_on_a_well_known_port_gets_a_guess) ... ok
+test_unknown_owner_on_an_unlisted_port_has_no_guess (test_ports.BuildListenersTests.test_unknown_owner_on_an_unlisted_port_has_no_guess) ... ok
+test_vpn_interface_beats_the_port_guess (test_ports.BuildListenersTests.test_vpn_interface_beats_the_port_guess) ... ok
+test_vpn_only_listener_links_to_its_vpn_address (test_ports.BuildListenersTests.test_vpn_only_listener_links_to_its_vpn_address) ... ok
+test_widest_reach_sets_scope_but_loopback_keeps_localhost_url (test_ports.BuildListenersTests.test_widest_reach_sets_scope_but_loopback_keeps_localhost_url) ... ok
+test_loopback_is_local (test_ports.ClassifyTests.test_loopback_is_local) ... ok
+test_tailscale_and_netbird_ranges_are_overlay (test_ports.ClassifyTests.test_tailscale_and_netbird_ranges_are_overlay) ... ok
+test_v4_mapped_addresses_classify_as_their_v4 (test_ports.ClassifyTests.test_v4_mapped_addresses_classify_as_their_v4) ... ok
+test_wildcards_and_everything_else_are_network (test_ports.ClassifyTests.test_wildcards_and_everything_else_are_network) ... ok
+test_published_bindings_of_running_containers (test_ports.ContainerPortsTests.test_published_bindings_of_running_containers) ... ok
+test_junk_is_skipped (test_ports.IgnoredPortsTests.test_junk_is_skipped) ... ok
+test_ranges_are_clamped_to_real_ports (test_ports.IgnoredPortsTests.test_ranges_are_clamped_to_real_ports) ... ok
+test_reversed_range_is_read_low_to_high (test_ports.IgnoredPortsTests.test_reversed_range_is_read_low_to_high) ... ok
+test_single_ports_and_ranges (test_ports.IgnoredPortsTests.test_single_ports_and_ranges) ... ok
+test_listener_list_is_capped_with_a_warning (test_ports.OutputBoundsTests.test_listener_list_is_capped_with_a_warning) ... ok
+test_long_container_fields_are_truncated (test_ports.OutputBoundsTests.test_long_container_fields_are_truncated) ... ok
+test_long_process_details_are_truncated_and_marked (test_ports.OutputBoundsTests.test_long_process_details_are_truncated_and_marked) ... ok
+test_short_listener_list_is_untouched (test_ports.OutputBoundsTests.test_short_listener_list_is_untouched) ... ok
+test_a_name_cannot_make_its_socket_look_hidden (test_ports.ParseSocketsTests.test_a_name_cannot_make_its_socket_look_hidden) ... ok
+test_a_name_cannot_pose_as_another_entry_or_hide_a_worker (test_ports.ParseSocketsTests.test_a_name_cannot_pose_as_another_entry_or_hide_a_worker) ... ok
+test_inode_is_read_from_outside_the_process_names (test_ports.ParseSocketsTests.test_inode_is_read_from_outside_the_process_names) ... ok
+test_names_are_read_raw_up_to_the_entry_that_closes_them (test_ports.ParseSocketsTests.test_names_are_read_raw_up_to_the_entry_that_closes_them) ... ok
+test_tcp_rows (test_ports.ParseSocketsTests.test_tcp_rows) ... ok
+test_udp_rows_including_star_address (test_ports.ParseSocketsTests.test_udp_rows_including_star_address) ... ok
+test_a_different_name_is_not_described (test_ports.SocketHolderTests.test_a_different_name_is_not_described) ... ok
+test_a_reused_pid_is_shown_read_only_with_none_of_its_details (test_ports.SocketHolderTests.test_a_reused_pid_is_shown_read_only_with_none_of_its_details) ... ok
+test_a_reused_pid_without_the_fd_is_not_described (test_ports.SocketHolderTests.test_a_reused_pid_without_the_fd_is_not_described) ... ok
+test_a_socket_without_an_inode_or_fd_is_not_described (test_ports.SocketHolderTests.test_a_socket_without_an_inode_or_fd_is_not_described) ... ok
+test_a_start_time_that_moves_during_the_check_is_not_described (test_ports.SocketHolderTests.test_a_start_time_that_moves_during_the_check_is_not_described) ... ok
+test_an_exited_holder_is_not_described (test_ports.SocketHolderTests.test_an_exited_holder_is_not_described) ... ok
+test_ipv6_half_is_bound_to_its_own_socket (test_ports.SocketHolderTests.test_ipv6_half_is_bound_to_its_own_socket) ... ok
+test_names_compare_the_way_ss_prints_them (test_ports.SocketHolderTests.test_names_compare_the_way_ss_prints_them) ... ok
+test_the_process_still_holding_the_socket_can_be_signalled (test_ports.SocketHolderTests.test_the_process_still_holding_the_socket_can_be_signalled) ... ok
+test_the_socket_on_another_fd_is_not_enough (test_ports.SocketHolderTests.test_the_socket_on_another_fd_is_not_enough) ... ok
+test_interface_suffix_after_ipv6_brackets_is_split_off_first (test_ports.SplitEndpointTests.test_interface_suffix_after_ipv6_brackets_is_split_off_first) ... ok
+test_interface_suffix_is_split_off (test_ports.SplitEndpointTests.test_interface_suffix_is_split_off) ... ok
+test_not_an_endpoint (test_ports.SplitEndpointTests.test_not_an_endpoint) ... ok
+test_plain_addresses (test_ports.SplitEndpointTests.test_plain_addresses) ... ok
+test_boot_time_is_read_from_proc_stat (test_ports.StartTimeTests.test_boot_time_is_read_from_proc_stat) ... ok
+test_docker_times_with_any_precision_and_zone (test_ports.StartTimeTests.test_docker_times_with_any_precision_and_zone) ... ok
+test_process_start_ticks_become_wall_clock_seconds (test_ports.StartTimeTests.test_process_start_ticks_become_wall_clock_seconds) ... ok
+test_unknown_parts_give_no_wall_clock_time (test_ports.StartTimeTests.test_unknown_parts_give_no_wall_clock_time) ... ok
+test_unreadable_boot_time_is_zero (test_ports.StartTimeTests.test_unreadable_boot_time_is_zero) ... ok
+test_unusable_docker_times_are_zero (test_ports.StartTimeTests.test_unusable_docker_times_are_zero) ... ok
+test_a_context_elsewhere_is_not_scanned_and_says_so (test_ports_system.CliTests.test_a_context_elsewhere_is_not_scanned_and_says_so) ... ok
+test_a_context_naming_a_local_socket_is_scanned (test_ports_system.CliTests.test_a_context_naming_a_local_socket_is_scanned) ... ok
+test_a_process_named_like_ss_syntax_is_still_its_own (test_ports_system.CliTests.test_a_process_named_like_ss_syntax_is_still_its_own) ... ok
+test_docker_host_elsewhere_is_not_scanned_and_says_so (test_ports_system.CliTests.test_docker_host_elsewhere_is_not_scanned_and_says_so) ... ok
+test_docker_ps_noise_never_reaches_inspect (test_ports_system.CliTests.test_docker_ps_noise_never_reaches_inspect) ... ok
+test_ignored_port_is_left_out (test_ports_system.CliTests.test_ignored_port_is_left_out) ... ok
+test_machine_without_docker_scans_quietly (test_ports_system.CliTests.test_machine_without_docker_scans_quietly) ... ok
+test_rootless_docker_socket_is_scanned (test_ports_system.CliTests.test_rootless_docker_socket_is_scanned) ... ok
+test_runaway_docker_output_is_a_warning_and_sockets_still_list (test_ports_system.CliTests.test_runaway_docker_output_is_a_warning_and_sockets_still_list) ... ok
+test_scan_reports_a_listening_child (test_ports_system.CliTests.test_scan_reports_a_listening_child) ... ok
+test_signal_command_reports_a_refusal_as_json (test_ports_system.CliTests.test_signal_command_reports_a_refusal_as_json) ... ok
+test_signal_command_terminates_a_scanned_listener (test_ports_system.CliTests.test_signal_command_terminates_a_scanned_listener) ... ok
+test_the_default_context_is_scanned_through_its_socket (test_ports_system.CliTests.test_the_default_context_is_scanned_through_its_socket) ... ok
+test_udp_is_only_scanned_when_asked (test_ports_system.CliTests.test_udp_is_only_scanned_when_asked) ... ok
+test_unreachable_docker_is_a_warning_and_sockets_still_list (test_ports_system.CliTests.test_unreachable_docker_is_a_warning_and_sockets_still_list) ... ok
+test_exited_process_is_not_described (test_ports_system.DescribeProcessTests.test_exited_process_is_not_described) ... ok
+test_holder_of_a_real_socket_is_described_against_it (test_ports_system.DescribeProcessTests.test_holder_of_a_real_socket_is_described_against_it) ... ok
+test_own_child_is_described (test_ports_system.DescribeProcessTests.test_own_child_is_described) ... ok
+test_process_of_another_user_is_not_owned (test_ports_system.DescribeProcessTests.test_process_of_another_user_is_not_owned) ... ok
+test_output_over_the_limit_kills_the_child_early (test_ports_system.RunBoundedTests.test_output_over_the_limit_kills_the_child_early) ... ok
+test_silent_child_past_its_deadline_is_killed (test_ports_system.RunBoundedTests.test_silent_child_past_its_deadline_is_killed) ... ok
+test_small_output_comes_back_like_subprocess_run (test_ports_system.RunBoundedTests.test_small_output_comes_back_like_subprocess_run) ... ok
+test_exited_process_is_refused (test_ports_system.SignalProcessTests.test_exited_process_is_refused) ... ok
+test_kill_sends_sigkill (test_ports_system.SignalProcessTests.test_kill_sends_sigkill) ... ok
+test_matching_identity_is_terminated (test_ports_system.SignalProcessTests.test_matching_identity_is_terminated) ... ok
+test_process_of_another_user_is_refused (test_ports_system.SignalProcessTests.test_process_of_another_user_is_refused) ... ok
+test_stale_start_time_is_refused_and_process_survives (test_ports_system.SignalProcessTests.test_stale_start_time_is_refused_and_process_survives) ... ok
+test_unknown_signal_is_refused_and_process_survives (test_ports_system.SignalProcessTests.test_unknown_signal_is_refused_and_process_survives) ... ok
+test_a_context_elsewhere_is_never_asked_to_stop (test_ports_system.StopContainerTests.test_a_context_elsewhere_is_never_asked_to_stop) ... ok
+test_a_docker_host_elsewhere_is_never_asked_to_stop (test_ports_system.StopContainerTests.test_a_docker_host_elsewhere_is_never_asked_to_stop) ... ok
+test_a_local_docker_host_is_used_without_asking_the_context (test_ports_system.StopContainerTests.test_a_local_docker_host_is_used_without_asking_the_context) ... ok
+test_container_that_is_not_running_is_not_stopped (test_ports_system.StopContainerTests.test_container_that_is_not_running_is_not_stopped) ... ok
+test_docker_refusing_to_stop_is_an_action_error (test_ports_system.StopContainerTests.test_docker_refusing_to_stop_is_an_action_error) ... ok
+test_malformed_ids_never_reach_docker (test_ports_system.StopContainerTests.test_malformed_ids_never_reach_docker) ... ok
+test_running_container_is_stopped (test_ports_system.StopContainerTests.test_running_container_is_stopped) ... ok
+test_stop_goes_to_the_socket_the_current_context_names (test_ports_system.StopContainerTests.test_stop_goes_to_the_socket_the_current_context_names) ... ok
+
+----------------------------------------------------------------------
+Ran 109 tests in 3.285s
+
+OK
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 5.551s
+
+OK
+......................................................................
+----------------------------------------------------------------------
+Ran 70 tests in 4.023s
+
+OK
+********* Start testing of qmltestrunner *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : qmltestrunner::HelperProcessBridge::initTestCase()
+PASS   : qmltestrunner::HelperProcessBridge::test_argv_quoting_through_wrapper()
+PASS   : qmltestrunner::HelperProcessBridge::test_empty_command_with_environment_still_fails_127()
+PASS   : qmltestrunner::HelperProcessBridge::test_env_whitelist_end_to_end()
+PASS   : qmltestrunner::HelperProcessBridge::test_event_order_matches_process_contract()
+PASS   : qmltestrunner::HelperProcessBridge::test_missing_command_fails_with_127()
+PASS   : qmltestrunner::HelperProcessBridge::test_signal_aborts_locally_and_drops_late_output()
+PASS   : qmltestrunner::HelperProcessBridge::cleanupTestCase()
+PASS   : qmltestrunner::PanelLogic::initTestCase()
+PASS   : qmltestrunner::PanelLogic::test_apply_scan_parsing_and_row_preservation()
+PASS   : qmltestrunner::PanelLogic::test_counts_alerting_hero_and_tooltip()
+PASS   : qmltestrunner::PanelLogic::test_cursor_follows_listener_key()
+PASS   : qmltestrunner::PanelLogic::test_defaults_settings_and_scan_command()
+PASS   : qmltestrunner::PanelLogic::test_flag_string_and_numeric_compatibility()
+PASS   : qmltestrunner::PanelLogic::test_notice_and_status_line_priority()
+PASS   : qmltestrunner::PanelLogic::test_remote_docker_host_note_and_no_docker_flag()
+PASS   : qmltestrunner::PanelLogic::test_safe_url_and_actions()
+PASS   : qmltestrunner::PanelLogic::test_sections_filter_and_hidden_settings()
+PASS   : qmltestrunner::PanelLogic::test_titles_meta_details_and_reach_text()
+PASS   : qmltestrunner::PanelLogic::cleanupTestCase()
+PASS   : qmltestrunner::PanelScanActions::initTestCase()
+PASS   : qmltestrunner::PanelScanActions::test_action_error_payload_is_shown_as_error()
+PASS   : qmltestrunner::PanelScanActions::test_action_timeout_and_cap()
+PASS   : qmltestrunner::PanelScanActions::test_actions_with_confirmation_and_settle_rescan()
+PASS   : qmltestrunner::PanelScanActions::test_env_probe_populates_environment_and_refreshes_scan()
+PASS   : qmltestrunner::PanelScanActions::test_periodic_timer_and_settings_change_refresh()
+PASS   : qmltestrunner::PanelScanActions::test_real_env_probe_and_startup_scan()
+PASS   : qmltestrunner::PanelScanActions::test_scan_argv_respects_settings_and_docker_host()
+PASS   : qmltestrunner::PanelScanActions::test_scan_deadline_aborts_locally()
+PASS   : qmltestrunner::PanelScanActions::test_scan_error_from_helper_payload()
+PASS   : qmltestrunner::PanelScanActions::test_scan_output_cap_aborts()
+PASS   : qmltestrunner::PanelScanActions::test_scan_preserves_previous_rows_on_later_error()
+PASS   : qmltestrunner::PanelScanActions::test_scan_through_wrapper_fills_panel()
+PASS   : qmltestrunner::PanelScanActions::cleanupTestCase()
+PASS   : qmltestrunner::PopupAndIcon::initTestCase()
+PASS   : qmltestrunner::PopupAndIcon::test_card_metrics_and_colors()
+PASS   : qmltestrunner::PopupAndIcon::test_compact_icon_glyph_alert_and_clicks()
+PASS   : qmltestrunner::PopupAndIcon::test_empty_scanning_hidden_and_error_states()
+PASS   : qmltestrunner::PopupAndIcon::test_hero_icon_alert_color()
+PASS   : qmltestrunner::PopupAndIcon::test_hero_sections_rows_footer_and_visibility()
+PASS   : qmltestrunner::PopupAndIcon::test_hover_pointer_and_keyboard_reveal()
+PASS   : qmltestrunner::PopupAndIcon::test_keyboard_cursor_confirm_and_filter()
+PASS   : qmltestrunner::PopupAndIcon::test_open_close_and_filter_field_privacy()
+QWARN  : qmltestrunner::PopupAndIcon::test_r_refreshes_and_tab_inside_confirm() QProcess: Destroyed while process ("/bin/sh") is still running.
+PASS   : qmltestrunner::PopupAndIcon::test_r_refreshes_and_tab_inside_confirm()
+PASS   : qmltestrunner::PopupAndIcon::test_status_line_warning_notice_and_error_color()
+PASS   : qmltestrunner::PopupAndIcon::cleanupTestCase()
+Totals: 46 passed, 0 failed, 0 skipped, 0 blacklisted, 14082ms
+********* Finished testing of qmltestrunner *********
+==> fakeroot ortamına giriliyor...
+==> package_cachy-ports-core() işlemine başlanıyor...
+==> Kurulum düzenleniyor...
+  -> libtool dosyaları kaldırılıyor...
+  -> Statik kütüphane dosyaları kaldırılıyor...
+  -> İstenmeyen dosyalar kaldırılıyor...
+  -> Kılavuz ve bilgi sayfaları sıkıştırılıyor...
+==> Paketleme hataları kontrol ediliyor...
+==> "cachy-ports-core" paketi oluşturuluyor...
+  -> .PKGINFO dosyası üretiliyor...
+  -> .BUILDINFO dosyası üretiliyor...
+  -> .MTREE dosyası oluşturuluyor...
+  -> Paket sıkıştırılıyor...
+==> package_cachy-port-doctor() işlemine başlanıyor...
+==> Kurulum düzenleniyor...
+  -> libtool dosyaları kaldırılıyor...
+  -> Statik kütüphane dosyaları kaldırılıyor...
+  -> İstenmeyen dosyalar kaldırılıyor...
+  -> Kılavuz ve bilgi sayfaları sıkıştırılıyor...
+==> Paketleme hataları kontrol ediliyor...
+==> "cachy-port-doctor" paketi oluşturuluyor...
+  -> .PKGINFO dosyası üretiliyor...
+  -> .BUILDINFO dosyası üretiliyor...
+  -> .MTREE dosyası oluşturuluyor...
+  -> Paket sıkıştırılıyor...
+==> package_plasma6-applets-cachy-ports() işlemine başlanıyor...
+==> Kurulum düzenleniyor...
+  -> libtool dosyaları kaldırılıyor...
+  -> Statik kütüphane dosyaları kaldırılıyor...
+  -> İstenmeyen dosyalar kaldırılıyor...
+  -> Kılavuz ve bilgi sayfaları sıkıştırılıyor...
+==> Paketleme hataları kontrol ediliyor...
+==> "plasma6-applets-cachy-ports" paketi oluşturuluyor...
+  -> .PKGINFO dosyası üretiliyor...
+  -> .BUILDINFO dosyası üretiliyor...
+  -> .MTREE dosyası oluşturuluyor...
+  -> Paket sıkıştırılıyor...
+==> fakeroot ortamından çıkılıyor.
+==> cachy-ports 0.2.0-1 (Cts 19 Ara 2026 01:55:27) paketinin derlenmesi tamamlandı
+MAKEPKG_RC=0
+package: cachy-port-doctor-0.2.0-1-any.pkg.tar.zst
+package: cachy-ports-core-0.2.0-1-any.pkg.tar.zst
+package: plasma6-applets-cachy-ports-0.2.0-1-any.pkg.tar.zst
+
+cmd: extract packages into stage, kpackagetool6 install/smoke/remove with isolated XDG_*
+/tmp/opencode/stageverify4-NDMd/.xdgdata/plasma/plasmoids/org.cachy.ports/ başarılı bir şekilde kuruldu
+SMOKE_RC=0
+/tmp/opencode/stageverify4-NDMd/.xdgdata/plasma/plasmoids/org.cachy.ports/ başarıyla kaldırıldı
+REMOVE_RC=0

@@ -1,0 +1,20 @@
+# Plasma applet install + smoke (isolated XDG_*)
+date: 2026-12-18T22:17:54Z
+cmd: kpackagetool6 --type Plasma/Applet --install src/ports/package
+/tmp/opencode/appletsmoke-WnRm/data/plasma/plasmoids/org.cachy.ports/ başarılı bir şekilde kuruldu
+INSTALL_RC=0
+cmd: plasmawindowed --smoke-test org.cachy.ports (QT_QPA_PLATFORM=offscreen, QML_IMPORT_PATH=src/qml)
+kf.windowsystem: Could not find any platform plugin
+Loading default layout
+qml: 0
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+SMOKE_RC=0
+cmd: plasmawindowed org.cachy.ports (3s live offscreen, CACHY_PORTS_HELPER/CACHY_PORTS_PORTS_PY point at repo upstream backend)
+kf.windowsystem: Could not find any platform plugin
+qml: 0
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+This plugin does not support propagateSizeHints()
+LIVE_RC=124

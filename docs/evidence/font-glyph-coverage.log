@@ -1,0 +1,17 @@
+# Font / glyph coverage evidence
+date: 2026-12-18T22:25:53Z
+font source: https://github.com/ryanoasis/nerd-fonts/releases/download/v3.4.0/JetBrainsMono.zip
+extracted font: /tmp/opencode/fonts/JetBrainsMonoNerdFont-Regular.ttf
+font sha256: 0ec29a68b539ece7078fc714cebff0c0accb2f4948f8f7963d9f5e86633b12d9
+fc-match 'Noto Sans': NotoSans-Regular.ttf: "Noto Sans" "Regular"
+fc-match 'JetBrainsMono Nerd Font' (host package absent): NotoSansMono-Regular.ttf: "Noto Sans Mono" "Regular"
+
+cmd: CACHY_PORTS_JETBRAINS_TTF=... PYTHONDONTWRITEBYTECODE=1 /usr/bin/python3 -B -m unittest tests.test_font_coverage -v
+test_all_required_codepoints_are_in_the_font (tests.test_font_coverage.GlyphCoverageTests.test_all_required_codepoints_are_in_the_font) ... ok
+test_every_codepoint_used_by_the_qml_is_in_the_font (tests.test_font_coverage.GlyphCoverageTests.test_every_codepoint_used_by_the_qml_is_in_the_font) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.031s
+
+OK
+RESULT: all 30 required Nerd codepoints and every codepoint referenced by the QML are present

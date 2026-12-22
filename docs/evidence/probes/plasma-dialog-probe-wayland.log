@@ -1,0 +1,4 @@
+PLATFORM wayland
+ROOTS [('QQuickWindow', True)]
+VISIBLE True SIZE 328 188
+GRAB True 394 226

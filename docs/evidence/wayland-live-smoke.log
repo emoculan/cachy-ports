@@ -1,0 +1,13 @@
+# Live Wayland smoke (real WAYLAND_DISPLAY, isolated XDG dirs, timeout 4s)
+env: WAYLAND_DISPLAY=wayland-1 DISPLAY=:0
+cmd: kpackagetool6 --install src/ports/package
+/tmp/opencode/wayland-live-0Eo6/data/plasma/plasmoids/org.cachy.ports/ başarılı bir şekilde kuruldu
+INSTALL_RC=0
+cmd: plasmawindowed org.cachy.ports (QML_IMPORT_PATH=src/qml, repo helper + upstream ports.py)
+Loading default layout
+qml: 0
+PLASMAWINDOWED_RC=124 (124=alive until timeout)
+
+cmd: PYTHONPATH=src CACHY_PORTS_SCANNER=tests/port_doctor/fake_scanner.py timeout 4 python3 -B -m cachy_port_doctor
+qt.qpa.services: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for 'cachy-port-doctor'")
+DOCTOR_RC=124 (124=alive until timeout)

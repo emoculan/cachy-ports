@@ -1,0 +1,21 @@
+[Unit]
+Description=CachyOS Ports D-Bus & KRunner user service
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=dbus
+BusName=org.cachy.Ports1
+ExecStart=/usr/bin/cachy-ports daemon
+Restart=on-failure
+RestartSec=2
+KillMode=process
+NoNewPrivileges=yes
+UMask=0077
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,202 @@
+{
+  "ports_scanner": {
+    "direct_python": {
+      "runs": [
+        {
+          "wall_ms": 107.2,
+          "rc": 0,
+          "stdout_bytes": 7998,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"addresses\":[\"*\"],\"interfaces\":[],\"scope\":\"network\",\"url\":\"http://loca",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 96.4,
+          "rc": 0,
+          "stdout_bytes": 7998,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"addresses\":[\"*\"],\"interfaces\":[],\"scope\":\"network\",\"url\":\"http://loca",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 92.0,
+          "rc": 0,
+          "stdout_bytes": 7998,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"addresses\":[\"*\"],\"interfaces\":[],\"scope\":\"network\",\"url\":\"http://loca",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 93.8,
+          "rc": 0,
+          "stdout_bytes": 7998,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"addresses\":[\"*\"],\"interfaces\":[],\"scope\":\"network\",\"url\":\"http://loca",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 138.3,
+          "rc": 0,
+          "stdout_bytes": 7998,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"addresses\":[\"*\"],\"interfaces\":[],\"scope\":\"network\",\"url\":\"http://loca",
+          "stderr_head": ""
+        }
+      ],
+      "median_ms": 96.4,
+      "min_ms": 92.0,
+      "max_ms": 138.3,
+      "rcs": [
+        0
+      ],
+      "stdout_bytes": 7998
+    },
+    "native_rust": {
+      "runs": [
+        {
+          "wall_ms": 33.5,
+          "rc": 0,
+          "stdout_bytes": 8719,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"service\":\"KDE Connect\",\"addresses\":[\"::\"],\"interfaces\":[],\"scope\":\"ne",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 30.9,
+          "rc": 0,
+          "stdout_bytes": 8719,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"service\":\"KDE Connect\",\"addresses\":[\"::\"],\"interfaces\":[],\"scope\":\"ne",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 29.4,
+          "rc": 0,
+          "stdout_bytes": 8719,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"service\":\"KDE Connect\",\"addresses\":[\"::\"],\"interfaces\":[],\"scope\":\"ne",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 57.8,
+          "rc": 0,
+          "stdout_bytes": 8719,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"service\":\"KDE Connect\",\"addresses\":[\"::\"],\"interfaces\":[],\"scope\":\"ne",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 45.0,
+          "rc": 0,
+          "stdout_bytes": 8719,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"service\":\"KDE Connect\",\"addresses\":[\"::\"],\"interfaces\":[],\"scope\":\"ne",
+          "stderr_head": ""
+        }
+      ],
+      "median_ms": 33.5,
+      "min_ms": 29.4,
+      "max_ms": 57.8,
+      "rcs": [
+        0
+      ],
+      "stdout_bytes": 8719
+    },
+    "via_helper": {
+      "runs": [
+        {
+          "wall_ms": 90.2,
+          "rc": 0,
+          "stdout_bytes": 7998,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"addresses\":[\"*\"],\"interfaces\":[],\"scope\":\"network\",\"url\":\"http://loca",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 99.9,
+          "rc": 0,
+          "stdout_bytes": 7998,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"addresses\":[\"*\"],\"interfaces\":[],\"scope\":\"network\",\"url\":\"http://loca",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 87.9,
+          "rc": 0,
+          "stdout_bytes": 7998,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"addresses\":[\"*\"],\"interfaces\":[],\"scope\":\"network\",\"url\":\"http://loca",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 86.1,
+          "rc": 0,
+          "stdout_bytes": 7998,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800153,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"addresses\":[\"*\"],\"interfaces\":[],\"scope\":\"network\",\"url\":\"http://loca",
+          "stderr_head": ""
+        },
+        {
+          "wall_ms": 88.9,
+          "rc": 0,
+          "stdout_bytes": 7998,
+          "stderr_bytes": 0,
+          "stdout_head": "{\"scannedAt\":1797800154,\"listeners\":[{\"key\":\"tcp:1716:pid:1711\",\"proto\":\"tcp\",\"port\":1716,\"addresses\":[\"*\"],\"interfaces\":[],\"scope\":\"network\",\"url\":\"http://loca",
+          "stderr_head": ""
+        }
+      ],
+      "median_ms": 88.9,
+      "min_ms": 86.1,
+      "max_ms": 99.9,
+      "rcs": [
+        0
+      ],
+      "stdout_bytes": 7998
+    },
+    "rust_speedup_x": 2.9,
+    "helper_overhead_ms": -7.5,
+    "listeners": 19,
+    "warnings": 0
+  },
+  "wrapper_bounds": {
+    "cap": {
+      "wall_ms": 20.2,
+      "rc": 1,
+      "stdout_head": "{\"error\":\"The scan printed too much output, so it was stopped.\"}"
+    },
+    "deadline": {
+      "wall_ms": 261.9,
+      "rc": 124,
+      "stdout_head": "{\"error\":\"The scan took too long, so it was stopped.\"}"
+    }
+  },
+  "ports_popup_512": {
+    "load_ms": 73.4,
+    "apply_ms": 72.0,
+    "width": 440,
+    "height": 615,
+    "saved": true,
+    "warnings": [],
+    "wall_ms": 808.5,
+    "peak_rss_kb": 117644
+  },
+  "port_doctor_hosts": {
+    "default_2_hosts": {
+      "wall_ms": 1173.6,
+      "rc": 0,
+      "peak_rss_kb": 118576,
+      "hostsAll": 2,
+      "onlineCount": 2,
+      "warnings": []
+    },
+    "synthetic_384_hosts": {
+      "wall_ms": 1234.6,
+      "rc": 0,
+      "peak_rss_kb": 203772,
+      "hostsAll": 384,
+      "onlineCount": 384,
+      "warnings": [],
+      "hostsUp_from_stats": 384
+    }
+  }
+}

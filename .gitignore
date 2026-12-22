@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Build / packaging artifacts
+*.pkg.tar.zst
+*.pkg.tar.xz
+packaging/src/
+packaging/pkg/
+packaging/*.log
+
+# Local editor / tooling
+.idea/
+.vscode/
+*.swp
+*~
+
+# Rust build artifacts
+/target/
+
+# Scratch / probes / GPU & QML caches
+*.tmp
+*.qmlc
+*.jsc
+mesa_shader_cache/
+qmlcache/
+qtpipelinecache-*/

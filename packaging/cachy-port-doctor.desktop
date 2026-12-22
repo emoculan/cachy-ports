@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Port Doctor
+Comment=What is listening on this machine, who owns it, and how far it reaches.
+Exec=cachy-port-doctor
+Icon=cachy-port-doctor
+Terminal=false
+Categories=Network;System;Monitor;
+Keywords=ports;network;listening;security;
+StartupNotify=false
+X-KDE-StartupWMClass=cachy-port-doctor

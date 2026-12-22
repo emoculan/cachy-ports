@@ -1,0 +1,17 @@
+[Desktop Entry]
+Name=Ports (cachy-ports)
+Comment=Find, open, copy, or stop local listening ports, containers, and services (:3000, port 5432, ports lan)
+X-KDE-ServiceTypes=Plasma/Runner
+Type=Service
+Icon=network-wired
+X-KDE-PluginInfo-Author=cachy-ports contributors
+X-KDE-PluginInfo-Name=cachy-ports
+X-KDE-PluginInfo-Version=0.5.0
+X-KDE-PluginInfo-License=MIT
+X-KDE-PluginInfo-EnabledByDefault=true
+X-Plasma-API=DBus
+X-Plasma-DBusRunner-Service=org.cachy.Ports1
+X-Plasma-DBusRunner-Path=/KRunner
+X-Plasma-Request-Actions-Once=true
+X-Plasma-Runner-Syntaxes=:q:,port :q:,ports :q:
+X-Plasma-Runner-Syntax-Descriptions=Look up a listening port (:3000),Look up listeners matching :q:,List or filter local listening ports (ports, ports lan, ports docker)

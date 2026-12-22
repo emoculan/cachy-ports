@@ -1,0 +1,9 @@
+********* Start testing of qmltestrunner *********
+Config: Using QtTest library 6.12.1, Qt 6.12.1 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 16.2.1 20260810), cachyos unknown
+PASS   : qmltestrunner::ExecDataSource::initTestCase()
+QDEBUG : qmltestrunner::ExecDataSource::test_exec() qml: DS_KEYS ["objectName","sh -c 'echo probe_ok; echo err_line >&2'","objectNameChanged","valueChanged","keys","__0"]
+QDEBUG : qmltestrunner::ExecDataSource::test_exec() qml: DS_DATA {"objectName":"","sh -c 'echo probe_ok; echo err_line >&2'":{"exit code":0,"exit status":0,"stderr":"err_line\n","stdout":"probe_ok\n"}}
+PASS   : qmltestrunner::ExecDataSource::test_exec()
+PASS   : qmltestrunner::ExecDataSource::cleanupTestCase()
+Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted, 1006ms
+********* Finished testing of qmltestrunner *********

@@ -1,0 +1,80 @@
+#!/usr/bin/python3 -B
+"""Verify pinned upstream vendor trees against vendor/UPSTREAM.json and SHA256SUMS.
+
+Used by packaging/PKGBUILD so a package build fails if a vendored upstream
+file drifted from its recorded pin or was modified locally.
+"""
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def tree_sha256(root: Path) -> str:
+    """Content-addressed tree digest: sha256 over sorted `relpath\\0file_sha256\\n`."""
+    h = hashlib.sha256()
+    files = sorted(p for p in root.rglob("*") if p.is_file())
+    for path in files:
+        rel = path.relative_to(root).as_posix().encode("utf-8")
+        h.update(rel)
+        h.update(b"\0")
+        h.update(sha256_file(path).encode("ascii"))
+        h.update(b"\n")
+    return h.hexdigest()
+
+
+def main() -> int:
+    errors = []
+    pins = json.loads((ROOT / "vendor" / "UPSTREAM.json").read_text(encoding="utf-8"))
+    for source in pins.get("sources", []):
+        for field, pattern in (("commit", r"^[0-9a-f]{40}$"), ("treeSha256", r"^[0-9a-f]{64}$")):
+            if not re.match(pattern, str(source.get(field, ""))):
+                errors.append(f"{source.get('name')}: invalid {field}: {source.get(field)!r}")
+        if source.get("license") != "MIT":
+            errors.append(f"{source.get('name')}: license is not MIT")
+        path = ROOT / source["path"]
+        if not path.is_dir():
+            errors.append(f"{source.get('name')}: missing vendor path {source['path']}")
+            continue
+        actual_tree = tree_sha256(path)
+        if actual_tree != source["treeSha256"]:
+            errors.append(
+                f"{source.get('name')}: treeSha256 mismatch (want {source['treeSha256']}, got {actual_tree})")
+    sums = ROOT / "vendor" / "SHA256SUMS"
+    checked = 0
+    for number, line in enumerate(sums.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        digest, sep, rel = line.partition("  ")
+        if not sep or not re.match(r"^[0-9a-f]{64}$", digest):
+            errors.append(f"SHA256SUMS:{number}: malformed line")
+            continue
+        target = ROOT / rel
+        if not target.is_file():
+            errors.append(f"SHA256SUMS:{number}: missing {rel}")
+            continue
+        actual = sha256_file(target)
+        if actual != digest:
+            errors.append(f"SHA256SUMS:{number}: sha256 mismatch for {rel}")
+        checked += 1
+    if errors:
+        for error in errors:
+            print(f"verify-upstream: {error}", file=sys.stderr)
+        return 1
+    print(f"verify-upstream: {len(pins.get('sources', []))} pins, {checked} files verified")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

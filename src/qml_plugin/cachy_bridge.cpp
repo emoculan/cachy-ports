@@ -1,0 +1,592 @@
+#include "cachy_bridge.h"
+
+#include <QClipboard>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QGuiApplication>
+#include <QProcessEnvironment>
+#include <QQmlEngine>
+#include <QTimer>
+#include <QUrl>
+
+#include <arpa/inet.h>
+#include <cmath>
+#include <cstring>
+
+namespace {
+constexpr const char *kBusName = "org.cachy.Ports1";
+constexpr const char *kServicePath = "/org/cachy/Ports1";
+constexpr const char *kInterface = "org.cachy.Ports1";
+constexpr qsizetype kMaxProcessOutputChars = 4 * 1024 * 1024;
+constexpr double kMaxExactJsInt = 9007199254740991.0; // 2^53 - 1
+
+bool isValidDoctorPage(const QString &page) {
+    return page == QLatin1String("topology")
+        || page == QLatin1String("devices")
+        || page == QLatin1String("ports")
+        || page == QLatin1String("services")
+        || page == QLatin1String("machine")
+        || page == QLatin1String("watch")
+        || page == QLatin1String("history")
+        || page == QLatin1String("settings");
+}
+
+bool isSafeLocalIpv4Bytes(const unsigned char oct[4]) {
+    return oct[0] == 127
+        || oct[0] == 10
+        || (oct[0] == 172 && oct[1] >= 16 && oct[1] <= 31)
+        || (oct[0] == 192 && oct[1] == 168)
+        || (oct[0] == 169 && oct[1] == 254)
+        || (oct[0] == 100 && oct[1] >= 64 && oct[1] <= 127);
+}
+
+bool isSafeLocalHost(const QString &host) {
+    if (host == QLatin1String("localhost")) {
+        return true;
+    }
+    const QByteArray raw = host.toUtf8();
+    if (raw.isEmpty() || raw.contains('\0')) {
+        return false;
+    }
+    struct in_addr v4 {};
+    if (inet_pton(AF_INET, raw.constData(), &v4) == 1) {
+        unsigned char oct[4];
+        std::memcpy(oct, &v4, 4);
+        return isSafeLocalIpv4Bytes(oct);
+    }
+    struct in6_addr v6 {};
+    if (inet_pton(AF_INET6, raw.constData(), &v6) == 1) {
+        const unsigned char *b = v6.s6_addr;
+        // Loopback ::1
+        bool isLoopback = (b[15] == 1);
+        for (int i = 0; i < 15 && isLoopback; ++i) {
+            if (b[i] != 0) isLoopback = false;
+        }
+        if (isLoopback) {
+            return true;
+        }
+        // ULA fc00::/7 or Link-local fe80::/10
+        if ((b[0] & 0xfe) == 0xfc || (b[0] == 0xfe && (b[1] & 0xc0) == 0x80)) {
+            return true;
+        }
+        // IPv4-mapped ::ffff:a.b.c.d
+        bool isV4Mapped = (b[10] == 0xff && b[11] == 0xff);
+        for (int i = 0; i < 10 && isV4Mapped; ++i) {
+            if (b[i] != 0) isV4Mapped = false;
+        }
+        if (isV4Mapped) {
+            return isSafeLocalIpv4Bytes(&b[12]);
+        }
+    }
+    return false;
+}
+
+bool isSafeLocalHttpUrl(const QString &raw) {
+    const QUrl url(raw);
+    if (!url.isValid() || url.isRelative()) {
+        return false;
+    }
+    const QString scheme = url.scheme();
+    if (scheme != QLatin1String("http") && scheme != QLatin1String("https")) {
+        return false;
+    }
+    if (!url.userInfo().isEmpty() || !url.path().isEmpty() || url.hasQuery() || url.hasFragment()) {
+        return false;
+    }
+    const int port = url.port(-1);
+    if (port < 1 || port > 65535) {
+        return false;
+    }
+    return isSafeLocalHost(url.host());
+}
+} // namespace
+
+// ------------------------------------------------------------------ CachyNativeProcess
+
+CachyNativeProcess::CachyNativeProcess(QObject *parent)
+    : QObject(parent) {}
+
+CachyNativeProcess::~CachyNativeProcess() {
+    if (m_proc) {
+        m_proc->disconnect(this);
+        if (m_proc->state() != QProcess::NotRunning) {
+            m_proc->kill();
+            m_proc->waitForFinished(500);
+        }
+        delete m_proc;
+        m_proc = nullptr;
+    }
+}
+
+void CachyNativeProcess::setCommand(const QVariantList &cmd) {
+    if (m_command == cmd) {
+        return;
+    }
+    m_command = cmd;
+    emit commandChanged();
+}
+
+void CachyNativeProcess::setClearEnvironment(bool value) {
+    if (m_clearEnvironment == value) {
+        return;
+    }
+    m_clearEnvironment = value;
+    emit clearEnvironmentChanged();
+}
+
+void CachyNativeProcess::setEnvironment(const QVariantMap &env) {
+    if (m_environment == env) {
+        return;
+    }
+    m_environment = env;
+    emit environmentChanged();
+}
+
+void CachyNativeProcess::setRunning(bool value) {
+    if (m_running == value) {
+        return;
+    }
+    if (value) {
+        startProcess();
+    } else {
+        signal(9);
+    }
+}
+
+void CachyNativeProcess::startProcess() {
+    if (m_proc) {
+        m_proc->disconnect(this);
+        if (m_proc->state() != QProcess::NotRunning) {
+            m_proc->kill();
+            m_proc->waitForFinished(1000);
+        }
+        m_proc->deleteLater();
+        m_proc = nullptr;
+    }
+
+    m_stdout.clear();
+    m_stderr.clear();
+    m_exitCode = 0;
+    m_exitStatus = 0;
+    m_aborted = false;
+    emit stdoutTextChanged();
+    emit stderrTextChanged();
+    emit exitCodeChanged();
+    emit exitStatusChanged();
+
+    m_running = true;
+    emit runningChanged();
+
+    QStringList argv;
+    argv.reserve(m_command.size());
+    for (const QVariant &item : m_command) {
+        argv.append(item.toString());
+    }
+
+    if (argv.isEmpty() || argv.first().isEmpty()) {
+        m_stderr = QStringLiteral("empty command");
+        emit stderrTextChanged();
+        QTimer::singleShot(0, this, [this]() {
+            if (m_running) {
+                finishProcess(127, 0);
+            }
+        });
+        return;
+    }
+
+    auto *proc = new QProcess(this);
+    proc->setProcessChannelMode(QProcess::SeparateChannels);
+
+    QProcessEnvironment env = m_clearEnvironment
+        ? QProcessEnvironment()
+        : QProcessEnvironment::systemEnvironment();
+    for (auto it = m_environment.cbegin(); it != m_environment.cend(); ++it) {
+        env.insert(it.key(), it.value().toString());
+    }
+    proc->setProcessEnvironment(env);
+
+    auto abortOnCap = [this, proc]() {
+        m_aborted = true;
+        m_stdout.clear();
+        m_stderr = QStringLiteral("process stdout exceeded 4 MiB safety limit");
+        emit stdoutTextChanged();
+        emit stderrTextChanged();
+        if (proc->state() != QProcess::NotRunning) {
+            proc->kill();
+            proc->waitForFinished(50);
+        }
+        finishProcess(137, 1);
+    };
+
+    auto appendStdoutCapped = [this, abortOnCap](const QByteArray &raw) -> bool {
+        if (raw.isEmpty() || m_aborted) {
+            return true;
+        }
+        if (raw.size() > kMaxProcessOutputChars) {
+            abortOnCap();
+            return false;
+        }
+        const QString chunk = QString::fromUtf8(raw);
+        if (m_stdout.size() + chunk.size() > kMaxProcessOutputChars) {
+            abortOnCap();
+            return false;
+        }
+        m_stdout.append(chunk);
+        emit stdoutTextChanged();
+        emit stdoutChunk(chunk);
+        return true;
+    };
+
+    auto appendStderrCapped = [this](const QByteArray &raw) {
+        if (raw.isEmpty() || m_aborted) {
+            return;
+        }
+        const QString chunk = QString::fromUtf8(raw);
+        if (m_stderr.size() >= kMaxProcessOutputChars) {
+            return;
+        }
+        const qsizetype remaining = kMaxProcessOutputChars - m_stderr.size();
+        m_stderr.append(chunk.left(remaining));
+        emit stderrTextChanged();
+    };
+
+    connect(proc, &QProcess::readyReadStandardOutput, this, [this, proc, appendStdoutCapped]() {
+        if (proc != m_proc || m_aborted) return;
+        appendStdoutCapped(proc->readAllStandardOutput());
+    });
+
+    connect(proc, &QProcess::readyReadStandardError, this, [this, proc, appendStderrCapped]() {
+        if (proc != m_proc || m_aborted) return;
+        appendStderrCapped(proc->readAllStandardError());
+    });
+
+    connect(proc, &QProcess::finished, this, [this, proc, appendStdoutCapped, appendStderrCapped](int code, QProcess::ExitStatus status) {
+        if (proc != m_proc) return;
+        if (!appendStdoutCapped(proc->readAllStandardOutput())) {
+            return;
+        }
+        appendStderrCapped(proc->readAllStandardError());
+        finishProcess(code, status == QProcess::NormalExit ? 0 : 1);
+    });
+
+    connect(proc, &QProcess::errorOccurred, this, [this, proc](QProcess::ProcessError err) {
+        if (proc != m_proc) return;
+        if (err == QProcess::FailedToStart) {
+            m_stderr = proc->errorString();
+            emit stderrTextChanged();
+            finishProcess(127, 0);
+        }
+    });
+
+    m_proc = proc;
+    const QString program = argv.takeFirst();
+    proc->start(program, argv);
+}
+
+void CachyNativeProcess::signal(int signum) {
+    if (!m_running) {
+        return;
+    }
+    m_aborted = true;
+    if (m_proc) {
+        m_proc->disconnect(this);
+        if (m_proc->state() != QProcess::NotRunning) {
+            if (signum == 9) {
+                m_proc->kill();
+            } else {
+                m_proc->terminate();
+            }
+            m_proc->waitForFinished(50);
+        }
+        m_proc->deleteLater();
+        m_proc = nullptr;
+    }
+    m_stdout.clear();
+    emit stdoutTextChanged();
+    finishProcess(137, 0);
+}
+
+void CachyNativeProcess::finishProcess(int code, int status) {
+    if (!m_running) {
+        return;
+    }
+    if (m_proc) {
+        m_proc->disconnect(this);
+        m_proc->deleteLater();
+        m_proc = nullptr;
+    }
+    m_exitCode = code;
+    m_exitStatus = status;
+    emit exitCodeChanged();
+    emit exitStatusChanged();
+    emit exited(code, status);
+    if (m_running) {
+        m_running = false;
+        emit runningChanged();
+    }
+}
+
+// ------------------------------------------------------------------ CachyDbusClient
+
+CachyDbusClient::CachyDbusClient(QObject *parent)
+    : QObject(parent) {
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (bus.isConnected()) {
+        m_watcher = new QDBusServiceWatcher(
+            QString::fromLatin1(kBusName),
+            bus,
+            QDBusServiceWatcher::WatchForRegistration | QDBusServiceWatcher::WatchForUnregistration,
+            this);
+        connect(m_watcher, &QDBusServiceWatcher::serviceRegistered, this, &CachyDbusClient::refreshAvailability);
+        connect(m_watcher, &QDBusServiceWatcher::serviceUnregistered, this, &CachyDbusClient::refreshAvailability);
+
+        bus.connect(
+            QString::fromLatin1(kBusName),
+            QString::fromLatin1(kServicePath),
+            QString::fromLatin1(kInterface),
+            QStringLiteral("PortsChanged"),
+            this,
+            SLOT(onPortsChangedSignal(QString)));
+
+        refreshAvailability();
+    }
+}
+
+void CachyDbusClient::refreshAvailability() {
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    bool avail = false;
+    if (bus.isConnected() && bus.interface()) {
+        auto reply = bus.interface()->isServiceRegistered(QString::fromLatin1(kBusName));
+        avail = reply.isValid() && reply.value();
+    }
+    if (avail != m_daemonAvailable) {
+        m_daemonAvailable = avail;
+        emit daemonAvailableChanged();
+    }
+}
+
+void CachyDbusClient::onPortsChangedSignal(const QString &payloadJson) {
+    emit portsChanged(payloadJson);
+}
+
+void CachyDbusClient::requestScan(bool includeUdp, bool includeDocker, const QString &ignoredPorts) {
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        emit scanFinished(QString(), false);
+        return;
+    }
+    QDBusMessage call = QDBusMessage::createMethodCall(
+        QString::fromLatin1(kBusName),
+        QString::fromLatin1(kServicePath),
+        QString::fromLatin1(kInterface),
+        QStringLiteral("ScanPorts"));
+    call << includeUdp << includeDocker << ignoredPorts;
+    auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(call, 15000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher]() {
+        QDBusPendingReply<QString> reply = *watcher;
+        watcher->deleteLater();
+        if (reply.isValid()) {
+            emit scanFinished(reply.value(), true);
+        } else {
+            emit scanFinished(QString(), false);
+        }
+    });
+}
+
+void CachyDbusClient::signalProcess(int pid, double startTicks, const QString &sig) {
+    if (pid <= 1 || !std::isfinite(startTicks) || startTicks < 1.0 || startTicks > kMaxExactJsInt
+        || (sig != QLatin1String("term") && sig != QLatin1String("kill"))) {
+        emit actionFinished(QStringLiteral("{\"ok\":false,\"error\":\"Refusing an unexpected process identity.\"}"), true);
+        return;
+    }
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        emit actionFinished(QString(), false);
+        return;
+    }
+    QDBusMessage call = QDBusMessage::createMethodCall(
+        QString::fromLatin1(kBusName),
+        QString::fromLatin1(kServicePath),
+        QString::fromLatin1(kInterface),
+        QStringLiteral("SignalProcess"));
+    call << static_cast<qint32>(pid) << static_cast<quint64>(startTicks) << sig;
+    auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(call, 20000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher]() {
+        QDBusPendingReply<QString> reply = *watcher;
+        watcher->deleteLater();
+        emit actionFinished(reply.isValid() ? reply.value() : QString(), reply.isValid());
+    });
+}
+
+void CachyDbusClient::stopContainer(const QString &containerId) {
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        emit actionFinished(QString(), false);
+        return;
+    }
+    QDBusMessage call = QDBusMessage::createMethodCall(
+        QString::fromLatin1(kBusName),
+        QString::fromLatin1(kServicePath),
+        QString::fromLatin1(kInterface),
+        QStringLiteral("StopContainer"));
+    call << containerId;
+    auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(call, 35000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher]() {
+        QDBusPendingReply<QString> reply = *watcher;
+        watcher->deleteLater();
+        emit actionFinished(reply.isValid() ? reply.value() : QString(), reply.isValid());
+    });
+}
+
+void CachyDbusClient::controlUserService(const QString &unit, const QString &action) {
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        emit actionFinished(QString(), false);
+        return;
+    }
+    QDBusMessage call = QDBusMessage::createMethodCall(
+        QString::fromLatin1(kBusName),
+        QString::fromLatin1(kServicePath),
+        QString::fromLatin1(kInterface),
+        QStringLiteral("ControlUserService"));
+    call << unit << action;
+    auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(call, 20000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher]() {
+        QDBusPendingReply<QString> reply = *watcher;
+        watcher->deleteLater();
+        emit actionFinished(reply.isValid() ? reply.value() : QString(), reply.isValid());
+    });
+}
+
+void CachyDbusClient::openPortDoctor(const QString &page, const QString &search) {
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (m_daemonAvailable && bus.isConnected()) {
+        QDBusMessage call = QDBusMessage::createMethodCall(
+            QString::fromLatin1(kBusName),
+            QString::fromLatin1(kServicePath),
+            QString::fromLatin1(kInterface),
+            QStringLiteral("OpenPortDoctor"));
+        call << page << search;
+        bus.asyncCall(call, 5000);
+        return;
+    }
+    QVariantList argv;
+    argv << QStringLiteral("/usr/bin/cachy-port-doctor");
+    if (!page.isEmpty()) {
+        argv << QStringLiteral("--page") << page;
+    }
+    if (!search.isEmpty()) {
+        argv << QStringLiteral("--search") << search;
+    }
+    execDetached(argv);
+}
+
+void CachyDbusClient::setConfig(const QString &plugin, const QString &key, const QString &value) {
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) {
+        emit configSetFinished(key, QString(), false);
+        return;
+    }
+    QDBusMessage call = QDBusMessage::createMethodCall(
+        QString::fromLatin1(kBusName),
+        QString::fromLatin1(kServicePath),
+        QString::fromLatin1(kInterface),
+        QStringLiteral("SetConfig"));
+    call << plugin << key << value;
+    auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(call, 10000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, key, watcher]() {
+        QDBusPendingReply<QString> reply = *watcher;
+        watcher->deleteLater();
+        emit configSetFinished(key, reply.isValid() ? reply.value() : QString(), reply.isValid());
+    });
+}
+
+void CachyDbusClient::notify(const QString &summary, const QString &body, int urgency) {
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    if (!bus.isConnected()) return;
+    QDBusMessage call = QDBusMessage::createMethodCall(
+        QString::fromLatin1(kBusName),
+        QString::fromLatin1(kServicePath),
+        QString::fromLatin1(kInterface),
+        QStringLiteral("Notify"));
+    call << summary << body << static_cast<quint8>(qBound(0, urgency, 2));
+    bus.asyncCall(call, 5000);
+}
+
+QString CachyDbusClient::envVar(const QString &name) const {
+    return qEnvironmentVariable(name.toUtf8().constData());
+}
+
+bool CachyDbusClient::copyText(const QString &text) const {
+    if (text.isEmpty()) {
+        return false;
+    }
+    QClipboard *cb = QGuiApplication::clipboard();
+    if (!cb) {
+        return false;
+    }
+    cb->setText(text);
+    return true;
+}
+
+bool CachyDbusClient::execDetached(const QVariantList &argv) const {
+    if (argv.isEmpty()) {
+        return false;
+    }
+    QStringList args;
+    args.reserve(argv.size());
+    for (const QVariant &v : argv) {
+        args.append(v.toString());
+    }
+    const QString program = args.takeFirst();
+    if (program == QLatin1String("/usr/bin/xdg-open")) {
+        if (args.size() != 1 || !isSafeLocalHttpUrl(args.first())) {
+            return false;
+        }
+        return QProcess::startDetached(program, args);
+    }
+    if (program == QLatin1String("/usr/bin/wl-copy")) {
+        if (args.size() != 1 || args.first().isEmpty()) {
+            return false;
+        }
+        return QProcess::startDetached(program, {QStringLiteral("--"), args.first()});
+    }
+    if (program == QLatin1String("/usr/bin/cachy-port-doctor")) {
+        QStringList clean;
+        for (qsizetype i = 0; i < args.size(); ++i) {
+            if (args[i] == QLatin1String("--page") && i + 1 < args.size()) {
+                const QString page = args[++i];
+                if (!isValidDoctorPage(page)) {
+                    return false;
+                }
+                clean << QStringLiteral("--page") << page;
+            } else if (args[i] == QLatin1String("--search") && i + 1 < args.size()) {
+                const QString search = args[++i].left(128);
+                clean << QStringLiteral("--search") << search;
+            } else {
+                return false;
+            }
+        }
+        return QProcess::startDetached(program, clean);
+    }
+    if (program == QLatin1String("/usr/bin/cachy-ports")) {
+        if (args.size() == 4
+            && args[0] == QLatin1String("set")
+            && args[1] == QLatin1String("dev.reuk.ports")
+            && (args[2] == QLatin1String("ignoredPorts") || args[2] == QLatin1String("hiddenNames"))) {
+            return QProcess::startDetached(program, args);
+        }
+        return false;
+    }
+    return false;
+}
+
+// ------------------------------------------------------------------ Plugin registration
+
+void CachyPortsBridgePlugin::registerTypes(const char *uri) {
+    qmlRegisterType<CachyNativeProcess>(uri, 1, 0, "CachyNativeProcess");
+    qmlRegisterType<CachyDbusClient>(uri, 1, 0, "CachyDbusClient");
+}

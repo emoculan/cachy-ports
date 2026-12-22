@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "vendoredAt": "2026-12-18",
+  "sources": [
+    {
+      "name": "omarchy-port-doctor",
+      "repo": "https://github.com/Kb2uka/omarchy-port-doctor",
+      "commit": "baa13451bfc27d59e8c831c217852279a20901aa",
+      "version": "0.2.0",
+      "license": "MIT",
+      "path": "vendor/upstream/omarchy-port-doctor",
+      "treeSha256": "eb18e9666d46a0ddea5a0cb98aceabf2303b3acbde2ec04412924269e30d1434"
+    },
+    {
+      "name": "omarchy-ports",
+      "repo": "https://github.com/RohitKaushal7/omarchy-ports",
+      "commit": "0a6e7c5da15a8915f43be47b6497ae5c3387decf",
+      "version": "0.2.1",
+      "license": "MIT",
+      "path": "vendor/upstream/omarchy-ports",
+      "treeSha256": "1bd16f250d57114b418362eb8cd0e3523cc5ecee80981b303c3ff9d0c73418f8"
+    },
+    {
+      "name": "omarchy-shell-compat",
+      "repo": "https://github.com/basecamp/omarchy",
+      "commit": "b7e2b6069b5c3aba1d474ce1a6b86db57fb2612e",
+      "version": "shell-sparse-subset",
+      "license": "MIT",
+      "path": "vendor/omarchy-shell-compat",
+      "treeSha256": "92877a218f8677cb9372946c138e7482435aa9536299ca12dbebfe2a7a4afe7c"
+    }
+  ]
+}

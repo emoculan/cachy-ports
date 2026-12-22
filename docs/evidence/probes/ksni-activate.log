@@ -1,0 +1,4 @@
+ADDED [':1.531/StatusNotifierItem']
+ACTIVATE_SIGNAL (True, PySide6.QtCore.QPoint(0, 0))
+ACTIVATE_CALL_RC 0 OUT  ERR 
+FINAL_FIRED [(True, PySide6.QtCore.QPoint(0, 0))]

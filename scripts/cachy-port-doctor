@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+"""cachy-port-doctor launcher (installed to /usr/bin/cachy-port-doctor)."""
+import sys
+
+sys.path.insert(0, "/usr/lib/cachy-ports")
+
+from cachy_port_doctor.app import main  # noqa: E402
+
+if __name__ == "__main__":
+    raise SystemExit(main())

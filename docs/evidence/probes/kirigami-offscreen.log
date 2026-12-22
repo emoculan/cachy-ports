@@ -1,0 +1,2 @@
+WARN file:///tmp/opencode/research/analysis/probes/kirigami_window.qml:5:5: Cannot assign to non-existent property "page"
+PLATFORM offscreen ROOTS []

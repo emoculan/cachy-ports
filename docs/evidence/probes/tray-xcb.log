@@ -1,0 +1,9 @@
+PLATFORM xcb
+isSystemTrayAvailable True supportsMessages True
+SNI_NAMES_DURING 5
+   org.freedesktop.StatusNotifierItem-130577-1       130577 <app>           <user> :1.393        user@1000.service -       -
+   org.kde.StatusNotifierItem-110165-1               110165 <app>           <user> :1.291        -                 -       -
+   org.kde.StatusNotifierItem-2711-1                   2711 arch-update-tra <user> :1.53         user@1000.service -       -
+   org.kde.StatusNotifierItem-91606-1                 91606 <app>           <user> :1.213        user@1000.service -       -
+   org.kde.StatusNotifierItem-98747-1                 98747 <app>           <user> :1.252        user@1000.service -       -
+icon.isVisible True geometry PySide6.QtCore.QRect(0, 0, 0, 0)

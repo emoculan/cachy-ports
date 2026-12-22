@@ -1,0 +1,24 @@
+# System installation verification (v0.4.0-1 Service & Application Attribution)
+date: 2026-12-19T22:45:00Z
+install: pkexec pacman -U --noconfirm (exit 0)
+
+cachy-ports-core 0.4.0-1
+cachy-port-doctor 0.4.0-1
+plasma6-applets-cachy-ports 0.4.0-1
+
+## versions
+cachy-ports 0.4.0
+cachy-port-doctor 0.4.0 (upstream Port Doctor 0.2.0)
+
+## test gate (0.4.0-1)
+- verify-upstream: 3 pins, 88 files verified
+- cargo test --offline --locked: 27 passed, 0 failed (0.00s)
+- tests/ports: 51 passed, 0 failed (1.572s)
+- tests/port_doctor: 75 passed, 0 failed (4.134s)
+- tests/qml: 6 passed, 0 failed (24ms)
+- tests/ports/qml: 47 passed, 0 failed (14338ms)
+
+## installed live checks (redacted)
+- /usr/bin/cachy-ports-helper scan --ignore=53,631,5353 --no-docker: total=28 with_svc=6 with_app=4 apps_with_spaces=[]
+- cachy-ports doctor lan: error=None openPorts=11 (self enriches local LAN-reachable TCP/UDP ports + app/process/pid; remote hosts remain strictly passive)
+- systemd unit log for restarted cachy-port-doctor: Started Port Doctor (0 errors, 0 QML warnings)

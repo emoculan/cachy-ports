@@ -1,0 +1,16 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [
+      { "Name": "Environment Probe" }
+    ],
+    "Category": "System Information",
+    "Description": "Minimal Plasma 6 applet probe",
+    "Icon": "network-wired",
+    "Id": "org.example.probe",
+    "License": "MIT",
+    "Name": "Probe Applet",
+    "Version": "0.1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

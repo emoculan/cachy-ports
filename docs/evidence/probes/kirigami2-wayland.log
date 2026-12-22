@@ -1,0 +1,2 @@
+PLATFORM wayland ROOTS [('QQuickWindow', True)]
+GRAB True 384 216

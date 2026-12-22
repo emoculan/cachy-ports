@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QProcess>
 #include <QQmlExtensionPlugin>
+#include <QStringDecoder>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -57,6 +58,7 @@ signals:
 
 private:
     void startProcess();
+    void detachProcess(QProcess *proc, int stopSignal);
     void finishProcess(int code, int status);
 
     QProcess *m_proc = nullptr;
@@ -66,6 +68,8 @@ private:
     QVariantMap m_environment;
     QString m_stdout;
     QString m_stderr;
+    QStringDecoder m_stdoutDecoder{QStringDecoder::Utf8};
+    QStringDecoder m_stderrDecoder{QStringDecoder::Utf8};
     int m_exitCode = 0;
     int m_exitStatus = 0;
     bool m_aborted = false;

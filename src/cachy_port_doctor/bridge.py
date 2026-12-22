@@ -21,6 +21,8 @@ can SIGKILL a wedged scan exactly like upstream.
 
 from __future__ import annotations
 
+import codecs
+
 from PySide6.QtCore import (
     Property,
     QObject,
@@ -128,6 +130,8 @@ class CachyProcess(QObject):
         self._stderr: QObject | None = None
         self._clear_environment = False
         self._environment: dict[str, str] = {}
+        self._stdout_decoder = codecs.getincrementaldecoder("utf-8")("replace")
+        self._stderr_decoder = codecs.getincrementaldecoder("utf-8")("replace")
 
     # ------------------------------------------------------------- command
 
@@ -219,6 +223,8 @@ class CachyProcess(QObject):
         for collector in (self._stdout, self._stderr):
             if collector is not None and hasattr(collector, "clear"):
                 collector.clear()
+        self._stdout_decoder.reset()
+        self._stderr_decoder.reset()
 
         proc = QProcess(self)
         proc.setProcessChannelMode(QProcess.ProcessChannelMode.SeparateChannels)
@@ -248,7 +254,9 @@ class CachyProcess(QObject):
             return
         data = bytes(self._proc.readAllStandardOutput())
         if data:
-            self._stdout.append(data.decode("utf-8", "replace"))
+            text = self._stdout_decoder.decode(data, final=False)
+            if text:
+                self._stdout.append(text)
             if getattr(self._stdout, "truncated", False):
                 self._proc.kill()
 
@@ -260,7 +268,9 @@ class CachyProcess(QObject):
             return
         data = bytes(self._proc.readAllStandardError())
         if data:
-            self._stderr.append(data.decode("utf-8", "replace"))
+            text = self._stderr_decoder.decode(data, final=False)
+            if text:
+                self._stderr.append(text)
             if getattr(self._stderr, "truncated", False):
                 self._proc.kill()
 
@@ -288,15 +298,17 @@ class CachyProcess(QObject):
         proc = self._proc
         if proc is None:
             return
-        # Drain anything the child wrote just before exiting.
+        # Drain anything the child wrote just before exiting and flush decoders.
         if self._stdout is not None and not getattr(self._stdout, "truncated", False):
             data = bytes(proc.readAllStandardOutput())
-            if data:
-                self._stdout.append(data.decode("utf-8", "replace"))
+            text = self._stdout_decoder.decode(data, final=True)
+            if text:
+                self._stdout.append(text)
         if self._stderr is not None and not getattr(self._stderr, "truncated", False):
             data = bytes(proc.readAllStandardError())
-            if data:
-                self._stderr.append(data.decode("utf-8", "replace"))
+            text = self._stderr_decoder.decode(data, final=True)
+            if text:
+                self._stderr.append(text)
         if self._stdout is not None:
             self._stdout.finish()
         if self._stderr is not None:

@@ -145,41 +145,55 @@ pub fn is_safe_local_url(url: &str) -> bool {
         return false;
     };
     if rest.is_empty()
-        || rest.bytes().any(|b| b.is_ascii_whitespace() || b == b'@' || b == b'/' || b == b'?' || b == b'#')
+        || rest.bytes().any(|b| {
+            b < 0x20
+                || b == 0x7f
+                || b.is_ascii_whitespace()
+                || matches!(b, b'@' | b'/' | b'\\' | b'?' | b'#' | b'%' | b';')
+        })
     {
         return false;
     }
-    let (host, port_s) = if let Some(after_open) = rest.strip_prefix('[') {
+    let (bracketed_v6, host, port_s) = if let Some(after_open) = rest.strip_prefix('[') {
         let Some((v6, after_close)) = after_open.split_once("]:") else {
             return false;
         };
-        (v6, after_close)
+        (true, v6, after_close)
     } else {
         let Some((h, p)) = rest.rsplit_once(':') else {
             return false;
         };
-        (h, p)
+        (false, h, p)
     };
+    if port_s.is_empty()
+        || port_s.len() > 5
+        || port_s.starts_with('0')
+        || !port_s.bytes().all(|b| b.is_ascii_digit())
+    {
+        return false;
+    }
     let Ok(port) = port_s.parse::<u16>() else {
         return false;
     };
     if port == 0 {
         return false;
     }
-    if host == "localhost" {
+    if !bracketed_v6 && host == "localhost" {
         return true;
     }
-    let Ok(ip) = host.parse::<IpAddr>() else {
-        return false;
-    };
-    match ip {
-        IpAddr::V4(v4) => v4.is_loopback() || crate::netlink::scannable_v4(v4),
-        IpAddr::V6(v6) => {
-            v6.is_loopback()
-                || v6.to_ipv4_mapped().is_some_and(|v4| v4.is_loopback() || crate::netlink::scannable_v4(v4))
-                || (v6.segments()[0] & 0xfe00) == 0xfc00
-                || (v6.segments()[0] & 0xffc0) == 0xfe80
-        }
+    if bracketed_v6 {
+        let Ok(v6) = host.parse::<Ipv6Addr>() else {
+            return false;
+        };
+        v6.is_loopback()
+            || v6.to_ipv4_mapped().is_some_and(|v4| v4.is_loopback() || crate::netlink::scannable_v4(v4))
+            || (v6.segments()[0] & 0xfe00) == 0xfc00
+            || (v6.segments()[0] & 0xffc0) == 0xfe80
+    } else {
+        let Ok(v4) = host.parse::<Ipv4Addr>() else {
+            return false;
+        };
+        v4.is_loopback() || crate::netlink::scannable_v4(v4)
     }
 }
 
@@ -246,8 +260,19 @@ mod tests {
         assert!(is_safe_local_url("http://localhost:3000"));
         assert!(is_safe_local_url("https://192.168.1.1:8443"));
         assert!(is_safe_local_url("http://[::1]:8080"));
+        assert!(is_safe_local_url("http://[::ffff:127.0.0.1]:8080"));
         assert!(!is_safe_local_url("https://example.com:443"));
         assert!(!is_safe_local_url("http://1.1.1.1:80"));
+        assert!(!is_safe_local_url("http://0.0.0.0:80"));
+        assert!(!is_safe_local_url("http://[::]:80"));
+        assert!(!is_safe_local_url("http://[127.0.0.1]:8080"));
+        assert!(!is_safe_local_url("http://::1:8080"));
+        assert!(!is_safe_local_url("http://[localhost]:8080"));
+        assert!(!is_safe_local_url("http://localhost:+80"));
+        assert!(!is_safe_local_url("http://127.0.0.1:0080"));
+        assert!(!is_safe_local_url("http://012.0.0.1:80"));
+        assert!(!is_safe_local_url("http://127.0.0.1:80?"));
+        assert!(!is_safe_local_url("http://[::1%lo]:80"));
         assert!(!is_safe_local_url("http://localhost:0"));
         assert!(!is_safe_local_url("http://user@localhost:3000"));
         assert!(!is_safe_local_url("javascript:alert(1)"));

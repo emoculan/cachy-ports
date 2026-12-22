@@ -15,7 +15,7 @@
 //!   helper [options] <subcommand>
 //!   --version
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, IsTerminal, Write};
 use std::thread;
 use std::time::Duration;
@@ -420,6 +420,9 @@ fn handle_free(rest: &[String]) -> i32 {
     let sig = if force { "kill" } else { "term" };
     let mut results = Vec::new();
     let mut errors = Vec::new();
+    let mut seen_procs: BTreeSet<(i32, u64)> = BTreeSet::new();
+    let mut seen_containers: BTreeSet<String> = BTreeSet::new();
+    let mut saw_unknown = false;
 
     for l in matches {
         match &l.owner {
@@ -431,6 +434,9 @@ fn handle_free(rest: &[String]) -> i32 {
                 app,
                 ..
             } => {
+                if !seen_procs.insert((*pid, *start)) {
+                    continue;
+                }
                 if !*owned || *start == 0 {
                     errors.push(format!("PID {pid} ({name}) is not owned by you; skipping"));
                     continue;
@@ -455,6 +461,9 @@ fn handle_free(rest: &[String]) -> i32 {
                 }
             }
             OwnerJson::Container { id, name, .. } => {
+                if !seen_containers.insert(id.clone()) {
+                    continue;
+                }
                 if !yes && io::stdin().is_terminal() {
                     eprint!("Stop container {name} on :{port}? [y/N] ");
                     let _ = io::stderr().flush();
@@ -471,7 +480,10 @@ fn handle_free(rest: &[String]) -> i32 {
                 }
             }
             OwnerJson::Unknown { .. } => {
-                errors.push(format!("Owner of :{port} is hidden (root or another user)"));
+                if !saw_unknown {
+                    saw_unknown = true;
+                    errors.push(format!("Owner of :{port} is hidden (root or another user)"));
+                }
             }
         }
     }

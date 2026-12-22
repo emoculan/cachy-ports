@@ -53,7 +53,7 @@ TextField {
   color: foreground
   selectionColor: selectionTint
   selectedTextColor: foreground
-  placeholderTextColor: Qt.darker(foreground, 1.6)
+  placeholderTextColor: Commons.Color.usePlasma ? Commons.Color.muted : Qt.darker(foreground, 1.6)
 
   readonly property real _trailingPadding: Math.max(horizontalPadding, trailingPadding)
   leftPadding: (LayoutMirroring.enabled ? _trailingPadding : horizontalPadding) + Border.left(_borderSpec)

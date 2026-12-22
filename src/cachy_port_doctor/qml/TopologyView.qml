@@ -181,6 +181,9 @@ Item {
           Connections {
             target: DoctorPalette
             function onBackgroundChanged() { linksCanvas.requestPaint() }
+            function onAccentChanged() { linksCanvas.requestPaint() }
+            function onLinkIdleChanged() { linksCanvas.requestPaint() }
+            function onUsePlasmaChanged() { linksCanvas.requestPaint() }
           }
         }
 

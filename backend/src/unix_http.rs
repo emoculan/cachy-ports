@@ -178,7 +178,10 @@ fn read_chunked<R: BufRead>(reader: &mut R, max_body: usize) -> io::Result<Vec<u
     loop {
         let size_line = read_line_capped(reader, MAX_LINE_BYTES)?;
         if size_line.is_empty() {
-            break;
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "truncated chunked HTTP response",
+            ));
         }
         let hex = size_line
             .trim()
@@ -189,11 +192,25 @@ fn read_chunked<R: BufRead>(reader: &mut R, max_body: usize) -> io::Result<Vec<u
         let chunk_size = usize::from_str_radix(hex, 16)
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid chunk size"))?;
         if chunk_size == 0 {
+            let mut terminated = false;
             for _ in 0..64 {
                 let trailer = read_line_capped(reader, MAX_LINE_BYTES)?;
-                if trailer.is_empty() || trailer == "\r\n" || trailer == "\n" {
+                if trailer == "\r\n" || trailer == "\n" {
+                    terminated = true;
                     break;
                 }
+                if trailer.is_empty() {
+                    return Err(io::Error::new(
+                        io::ErrorKind::UnexpectedEof,
+                        "unterminated chunked HTTP trailer",
+                    ));
+                }
+            }
+            if !terminated {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "too many chunked HTTP trailers",
+                ));
             }
             break;
         }
@@ -208,6 +225,12 @@ fn read_chunked<R: BufRead>(reader: &mut R, max_body: usize) -> io::Result<Vec<u
         reader.read_exact(&mut out[start..])?;
         let mut crlf = [0u8; 2];
         reader.read_exact(&mut crlf)?;
+        if crlf != *b"\r\n" {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "malformed chunked HTTP terminator",
+            ));
+        }
     }
     Ok(out)
 }
@@ -227,7 +250,7 @@ mod tests {
 
         let listener = UnixListener::bind(&sock).unwrap();
         let server = thread::spawn(move || {
-            for i in 0..3 {
+            for i in 0..5 {
                 let (mut conn, _) = listener.accept().unwrap();
                 let mut req = [0u8; 512];
                 let _ = conn.read(&mut req);
@@ -244,9 +267,17 @@ mod tests {
                         b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n",
                     )
                     .unwrap();
-                } else {
+                } else if i == 2 {
                     let big = format!("HTTP/1.1 200 OK\r\nX-Big: {}\r\n\r\n", "A".repeat(MAX_LINE_BYTES + 128));
                     let _ = conn.write_all(big.as_bytes());
+                } else if i == 3 {
+                    // Truncated chunked body (closes before 0\r\n\r\n terminator).
+                    conn.write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n")
+                        .unwrap();
+                } else {
+                    // Malformed chunk terminator (not \r\n).
+                    conn.write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhelloXX0\r\n\r\n")
+                        .unwrap();
                 }
             }
         });
@@ -261,6 +292,20 @@ mod tests {
 
         let r3 = request(&sock, "GET", "/v1/big-hdr", "localhost", Duration::from_secs(2), 1024);
         assert!(r3.is_err(), "oversized HTTP header line must be rejected");
+
+        let r4 = request(&sock, "GET", "/v1/trunc", "localhost", Duration::from_secs(2), 1024);
+        assert_eq!(
+            r4.unwrap_err().kind(),
+            io::ErrorKind::UnexpectedEof,
+            "truncated chunked response must return UnexpectedEof"
+        );
+
+        let r5 = request(&sock, "GET", "/v1/bad-crlf", "localhost", Duration::from_secs(2), 1024);
+        assert_eq!(
+            r5.unwrap_err().kind(),
+            io::ErrorKind::InvalidData,
+            "malformed chunk CRLF must be rejected"
+        );
 
         // CRLF injection rejected before even connecting.
         assert!(request(&sock, "GET", "/a\r\nInjected: 1", "localhost", Duration::from_secs(1), 1024).is_err());

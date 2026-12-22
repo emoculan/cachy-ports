@@ -43,19 +43,22 @@ bool isSafeLocalIpv4Bytes(const unsigned char oct[4]) {
         || (oct[0] == 100 && oct[1] >= 64 && oct[1] <= 127);
 }
 
-bool isSafeLocalHost(const QString &host) {
-    if (host == QLatin1String("localhost")) {
+bool isSafeLocalHost(const QString &host, bool bracketedV6) {
+    if (!bracketedV6 && host == QLatin1String("localhost")) {
         return true;
     }
     const QByteArray raw = host.toUtf8();
     if (raw.isEmpty() || raw.contains('\0')) {
         return false;
     }
-    struct in_addr v4 {};
-    if (inet_pton(AF_INET, raw.constData(), &v4) == 1) {
-        unsigned char oct[4];
-        std::memcpy(oct, &v4, 4);
-        return isSafeLocalIpv4Bytes(oct);
+    if (!bracketedV6) {
+        struct in_addr v4 {};
+        if (inet_pton(AF_INET, raw.constData(), &v4) == 1) {
+            unsigned char oct[4];
+            std::memcpy(oct, &v4, 4);
+            return isSafeLocalIpv4Bytes(oct);
+        }
+        return false;
     }
     struct in6_addr v6 {};
     if (inet_pton(AF_INET6, raw.constData(), &v6) == 1) {
@@ -85,22 +88,58 @@ bool isSafeLocalHost(const QString &host) {
 }
 
 bool isSafeLocalHttpUrl(const QString &raw) {
-    const QUrl url(raw);
-    if (!url.isValid() || url.isRelative()) {
+    QString rest;
+    if (raw.startsWith(QLatin1String("http://"))) {
+        rest = raw.mid(7);
+    } else if (raw.startsWith(QLatin1String("https://"))) {
+        rest = raw.mid(8);
+    } else {
         return false;
     }
-    const QString scheme = url.scheme();
-    if (scheme != QLatin1String("http") && scheme != QLatin1String("https")) {
+    if (rest.isEmpty()) {
+        return false;
+    }
+    for (QChar ch : rest) {
+        if (ch.isSpace() || ch == QLatin1Char('@') || ch == QLatin1Char('/')
+            || ch == QLatin1Char('?') || ch == QLatin1Char('#')) {
+            return false;
+        }
+    }
+    const QUrl url(raw, QUrl::StrictMode);
+    if (!url.isValid() || url.isRelative()) {
         return false;
     }
     if (!url.userInfo().isEmpty() || !url.path().isEmpty() || url.hasQuery() || url.hasFragment()) {
         return false;
     }
+    const bool bracketedV6 = rest.startsWith(QLatin1Char('['));
+    QString portStr;
+    if (bracketedV6) {
+        const qsizetype closeIdx = rest.indexOf(QLatin1String("]:"));
+        if (closeIdx <= 1) {
+            return false;
+        }
+        portStr = rest.mid(closeIdx + 2);
+    } else {
+        const qsizetype colonIdx = rest.lastIndexOf(QLatin1Char(':'));
+        if (colonIdx <= 0) {
+            return false;
+        }
+        portStr = rest.mid(colonIdx + 1);
+    }
+    if (portStr.isEmpty() || portStr.size() > 5) {
+        return false;
+    }
+    for (QChar ch : portStr) {
+        if (ch < QLatin1Char('0') || ch > QLatin1Char('9')) {
+            return false;
+        }
+    }
     const int port = url.port(-1);
     if (port < 1 || port > 65535) {
         return false;
     }
-    return isSafeLocalHost(url.host());
+    return isSafeLocalHost(url.host(), bracketedV6);
 }
 } // namespace
 
@@ -110,14 +149,40 @@ CachyNativeProcess::CachyNativeProcess(QObject *parent)
     : QObject(parent) {}
 
 CachyNativeProcess::~CachyNativeProcess() {
-    if (m_proc) {
-        m_proc->disconnect(this);
-        if (m_proc->state() != QProcess::NotRunning) {
-            m_proc->kill();
-            m_proc->waitForFinished(500);
+    m_proc = nullptr;
+    const auto children = findChildren<QProcess *>(Qt::FindDirectChildrenOnly);
+    for (QProcess *proc : children) {
+        proc->disconnect(this);
+        proc->disconnect(proc);
+        if (proc->state() != QProcess::NotRunning) {
+            proc->kill();
+            proc->waitForFinished(500);
         }
-        delete m_proc;
-        m_proc = nullptr;
+        delete proc;
+    }
+}
+
+void CachyNativeProcess::detachProcess(QProcess *proc, int stopSignal) {
+    if (!proc) {
+        return;
+    }
+    proc->disconnect(this);
+    if (proc->state() == QProcess::NotRunning) {
+        proc->deleteLater();
+        return;
+    }
+    // Never schedule deleteLater() while QProcess is still running (which would
+    // block up to 30 s inside ~QProcess() on the GUI thread); let finished reap it.
+    connect(proc, &QProcess::finished, proc, &QObject::deleteLater);
+    connect(proc, &QProcess::errorOccurred, proc, [proc](QProcess::ProcessError err) {
+        if (err == QProcess::FailedToStart) {
+            proc->deleteLater();
+        }
+    });
+    if (stopSignal == 9) {
+        proc->kill();
+    } else if (stopSignal > 0) {
+        proc->terminate();
     }
 }
 
@@ -158,17 +223,15 @@ void CachyNativeProcess::setRunning(bool value) {
 
 void CachyNativeProcess::startProcess() {
     if (m_proc) {
-        m_proc->disconnect(this);
-        if (m_proc->state() != QProcess::NotRunning) {
-            m_proc->kill();
-            m_proc->waitForFinished(1000);
-        }
-        m_proc->deleteLater();
+        QProcess *old = m_proc;
         m_proc = nullptr;
+        detachProcess(old, 9);
     }
 
     m_stdout.clear();
     m_stderr.clear();
+    m_stdoutDecoder.resetState();
+    m_stderrDecoder.resetState();
     m_exitCode = 0;
     m_exitStatus = 0;
     m_aborted = false;
@@ -214,22 +277,36 @@ void CachyNativeProcess::startProcess() {
         m_stderr = QStringLiteral("process stdout exceeded 4 MiB safety limit");
         emit stdoutTextChanged();
         emit stderrTextChanged();
-        if (proc->state() != QProcess::NotRunning) {
-            proc->kill();
-            proc->waitForFinished(50);
+        if (m_proc == proc) {
+            m_proc = nullptr;
         }
+        detachProcess(proc, 9);
         finishProcess(137, 1);
     };
 
-    auto appendStdoutCapped = [this, abortOnCap](const QByteArray &raw) -> bool {
-        if (raw.isEmpty() || m_aborted) {
+    auto appendStdoutCapped = [this, abortOnCap](const QByteArray &raw, bool eof) -> bool {
+        if (m_aborted) {
             return true;
         }
         if (raw.size() > kMaxProcessOutputChars) {
             abortOnCap();
             return false;
         }
-        const QString chunk = QString::fromUtf8(raw);
+        QString chunk;
+        if (!raw.isEmpty()) {
+            chunk = m_stdoutDecoder.decode(raw);
+        }
+        if (eof) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0)
+            const auto fin = m_stdoutDecoder.finalize();
+            if (fin.error == QStringDecoder::FinalizeResult::Error::InvalidCharacters) {
+                chunk.append(QChar::ReplacementCharacter);
+            }
+#endif
+        }
+        if (chunk.isEmpty()) {
+            return true;
+        }
         if (m_stdout.size() + chunk.size() > kMaxProcessOutputChars) {
             abortOnCap();
             return false;
@@ -240,12 +317,23 @@ void CachyNativeProcess::startProcess() {
         return true;
     };
 
-    auto appendStderrCapped = [this](const QByteArray &raw) {
-        if (raw.isEmpty() || m_aborted) {
+    auto appendStderrCapped = [this](const QByteArray &raw, bool eof) {
+        if (m_aborted || m_stderr.size() >= kMaxProcessOutputChars) {
             return;
         }
-        const QString chunk = QString::fromUtf8(raw);
-        if (m_stderr.size() >= kMaxProcessOutputChars) {
+        QString chunk;
+        if (!raw.isEmpty()) {
+            chunk = m_stderrDecoder.decode(raw);
+        }
+        if (eof) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 11, 0)
+            const auto fin = m_stderrDecoder.finalize();
+            if (fin.error == QStringDecoder::FinalizeResult::Error::InvalidCharacters) {
+                chunk.append(QChar::ReplacementCharacter);
+            }
+#endif
+        }
+        if (chunk.isEmpty()) {
             return;
         }
         const qsizetype remaining = kMaxProcessOutputChars - m_stderr.size();
@@ -255,20 +343,20 @@ void CachyNativeProcess::startProcess() {
 
     connect(proc, &QProcess::readyReadStandardOutput, this, [this, proc, appendStdoutCapped]() {
         if (proc != m_proc || m_aborted) return;
-        appendStdoutCapped(proc->readAllStandardOutput());
+        appendStdoutCapped(proc->readAllStandardOutput(), false);
     });
 
     connect(proc, &QProcess::readyReadStandardError, this, [this, proc, appendStderrCapped]() {
         if (proc != m_proc || m_aborted) return;
-        appendStderrCapped(proc->readAllStandardError());
+        appendStderrCapped(proc->readAllStandardError(), false);
     });
 
     connect(proc, &QProcess::finished, this, [this, proc, appendStdoutCapped, appendStderrCapped](int code, QProcess::ExitStatus status) {
         if (proc != m_proc) return;
-        if (!appendStdoutCapped(proc->readAllStandardOutput())) {
+        if (!appendStdoutCapped(proc->readAllStandardOutput(), true)) {
             return;
         }
-        appendStderrCapped(proc->readAllStandardError());
+        appendStderrCapped(proc->readAllStandardError(), true);
         finishProcess(code, status == QProcess::NormalExit ? 0 : 1);
     });
 
@@ -292,17 +380,9 @@ void CachyNativeProcess::signal(int signum) {
     }
     m_aborted = true;
     if (m_proc) {
-        m_proc->disconnect(this);
-        if (m_proc->state() != QProcess::NotRunning) {
-            if (signum == 9) {
-                m_proc->kill();
-            } else {
-                m_proc->terminate();
-            }
-            m_proc->waitForFinished(50);
-        }
-        m_proc->deleteLater();
+        QProcess *proc = m_proc;
         m_proc = nullptr;
+        detachProcess(proc, signum);
     }
     m_stdout.clear();
     emit stdoutTextChanged();
@@ -314,9 +394,9 @@ void CachyNativeProcess::finishProcess(int code, int status) {
         return;
     }
     if (m_proc) {
-        m_proc->disconnect(this);
-        m_proc->deleteLater();
+        QProcess *proc = m_proc;
         m_proc = nullptr;
+        detachProcess(proc, 0);
     }
     m_exitCode = code;
     m_exitStatus = status;

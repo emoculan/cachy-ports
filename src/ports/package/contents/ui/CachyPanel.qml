@@ -93,7 +93,7 @@ Item {
 
     readonly property color ink: Commons.Color.foreground
     readonly property color urgent: Commons.Color.urgent
-    readonly property color dim: Qt.darker(root.ink, 1.55)
+    readonly property color dim: Commons.Color.usePlasma ? Commons.Color.muted : Qt.darker(root.ink, 1.55)
     readonly property string fontFamily: Style.font.family
 
     readonly property int refreshSec: Math.max(2, Math.min(120, Number(root.setting("refreshIntervalSec", 5)) || 5))

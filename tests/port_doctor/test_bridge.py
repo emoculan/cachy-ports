@@ -466,6 +466,23 @@ class CachyProcessSubprocessTests(_ProcessTestCase):
         self.assertEqual(out.text.strip(), "second")
         self.assertEqual(exited, [(9, 1), (0, 0)])
 
+    def test_split_multibyte_utf8_across_pipe_chunks_is_preserved(self):
+        proc, out, _ = self.new_process()
+        exited = []
+        proc.exited.connect(lambda code, status: exited.append((code, status)))
+        # Emit a 3-byte UTF-8 ellipsis ('…' = e2 80 a6) and Turkish letters split mid-sequence.
+        script = (
+            "import os, time; "
+            "b = 'cachy…şğü'.encode('utf-8'); "
+            "os.write(1, b[:6]); time.sleep(0.05); "
+            "os.write(1, b[6:8]); time.sleep(0.05); "
+            "os.write(1, b[8:])"
+        )
+        proc.command = [PYTHON, "-I", "-B", "-c", script]
+        self.run_process(proc, exited)
+        self.assertEqual(out.text, "cachy…şğü")
+        self.assertNotIn("\ufffd", out.text)
+
 
 if __name__ == "__main__":
     unittest.main()

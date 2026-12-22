@@ -107,7 +107,10 @@ class CliTests(unittest.TestCase):
             "import socket, sys, time; "
             "s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); "
             "s.bind(('127.0.0.1', 0)); s.listen(1); "
-            "print(s.getsockname()[1], flush=True); time.sleep(30)"
+            "port = s.getsockname()[1]; "
+            "u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); "
+            "u.bind(('127.0.0.1', port)); "
+            "print(port, flush=True); time.sleep(30)"
         )
         child = subprocess.Popen(
             ["/usr/bin/python3", "-I", "-B", "-c", script],
@@ -126,11 +129,13 @@ class CliTests(unittest.TestCase):
             self.assertTrue(any("--yes" in e for e in refused_payload["errors"]), refused_payload)
             self.assertIsNone(child.poll(), "child must stay alive when --yes is omitted")
 
+            # Child holds both TCP and UDP on `port`; `free` must deduplicate (pid, start)
+            # so it signals once and returns ok=true with zero errors.
             res = self.cli("free", str(port), "--yes", "--json")
             self.assertEqual(res.returncode, 0, res.stderr)
             payload = json.loads(res.stdout)
             self.assertTrue(payload["ok"], payload)
-            self.assertTrue(payload["actions"], payload)
+            self.assertEqual(len(payload["actions"]), 1, payload)
             self.assertEqual(payload["errors"], [])
             child.wait(timeout=5)
             self.assertNotEqual(child.returncode, 0)

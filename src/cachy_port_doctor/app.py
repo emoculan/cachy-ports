@@ -144,34 +144,71 @@ def scanner_path() -> str:
     return str(repo_root / "target" / "release" / "cachy-ports")
 
 
+_SAFE_LOCAL_IPV4_NETS = (
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("169.254.0.0/16"),
+    ipaddress.ip_network("100.64.0.0/10"),
+)
+_SAFE_LOCAL_IPV6_NETS = (
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("fc00::/7"),
+    ipaddress.ip_network("fe80::/10"),
+)
+
+
+def _is_safe_local_ipv4(ip: ipaddress.IPv4Address) -> bool:
+    return any(ip in net for net in _SAFE_LOCAL_IPV4_NETS)
+
+
 def is_safe_local_url(url: str) -> bool:
-    """Allow only http/https URLs pointing to localhost or a private/loopback IP."""
+    """Allow only http/https origin URLs pointing to localhost or a local/private IP with an explicit port."""
+    raw = str(url or "")
+    if raw != raw.strip() or not raw:
+        return False
+    if any(ch.isspace() for ch in raw):
+        return False
     try:
-        parsed = urlparse(str(url or "").strip())
+        parsed = urlparse(raw)
     except ValueError:
         return False
     if parsed.scheme not in ("http", "https"):
         return False
     if parsed.username or parsed.password:
         return False
-    host = parsed.hostname or ""
-    if not host:
+    if parsed.path or parsed.params or parsed.query or parsed.fragment:
         return False
-    try:
-        port = parsed.port
-    except ValueError:
+    authority = parsed.netloc
+    if not authority or "@" in authority:
         return False
-    if port is not None and not (1 <= port <= 65535):
+    bracketed_v6 = authority.startswith("[")
+    if bracketed_v6:
+        if "]:" not in authority:
+            return False
+        host_part, port_part = authority[1:].split("]:", 1)
+    else:
+        if ":" not in authority:
+            return False
+        host_part, port_part = authority.rsplit(":", 1)
+    if not port_part.isascii() or not port_part.isdigit():
         return False
-    if host == "localhost":
+    port = int(port_part)
+    if not (1 <= port <= 65535):
+        return False
+    if not bracketed_v6 and host_part == "localhost":
         return True
     try:
-        ip = ipaddress.ip_address(host)
+        if bracketed_v6:
+            ip6 = ipaddress.IPv6Address(host_part)
+            if ip6.ipv4_mapped is not None:
+                return _is_safe_local_ipv4(ip6.ipv4_mapped)
+            return any(ip6 in net for net in _SAFE_LOCAL_IPV6_NETS)
+        ip4 = ipaddress.IPv4Address(host_part)
+        return _is_safe_local_ipv4(ip4)
     except ValueError:
         return False
-    return ip.is_loopback or ip.is_private or ip.is_link_local or (
-        ip.version == 4 and ip in ipaddress.ip_network("100.64.0.0/10")
-    )
 
 
 def tray_icon(active: bool = False) -> QIcon:
@@ -275,7 +312,7 @@ class HostBridge(QObject):
         if cb is not None:
             cb.setText(val)
             return True
-        return bool(QProcess.startDetached("/usr/bin/wl-copy", [val]))
+        return bool(QProcess.startDetached("/usr/bin/wl-copy", ["--", val]))
 
     @Slot(str, str, result=str)
     def exportText(self, filename: str, content: str) -> str:  # noqa: N802
@@ -482,29 +519,37 @@ class SingleInstanceServer(QObject):
             self._buffers[key] = bytearray()
             conn.readyRead.connect(lambda c=conn: self._on_ready_read(c))
             conn.disconnected.connect(lambda c=conn: self._on_disconnected(c))
+            if conn.bytesAvailable() > 0:
+                self._on_ready_read(conn)
 
-    def _on_ready_read(self, conn: QLocalSocket) -> None:
+    def _drain_into_buffer(self, conn: QLocalSocket) -> bool:
         key = id(conn)
         if key in self._handled:
-            return
+            return False
         buf = self._buffers.get(key)
         if buf is None:
-            return
+            return False
         remaining = (_MAX_IPC_BYTES + 1) - len(buf)
-        if remaining > 0:
+        if remaining > 0 and conn.bytesAvailable() > 0:
             chunk = bytes(conn.read(remaining))
             buf.extend(chunk)
         if len(buf) > _MAX_IPC_BYTES:
             self._handled.add(key)
             self._buffers.pop(key, None)
             conn.abort()
+            return False
+        return True
+
+    def _on_ready_read(self, conn: QLocalSocket) -> None:
+        if not self._drain_into_buffer(conn):
             return
-        if b"\n" in buf:
+        buf = self._buffers.get(id(conn))
+        if buf is not None and b"\n" in buf:
             self._finalize_message(conn)
 
     def _on_disconnected(self, conn: QLocalSocket) -> None:
         key = id(conn)
-        if key not in self._handled:
+        if key not in self._handled and self._drain_into_buffer(conn):
             self._finalize_message(conn)
         self._handled.discard(key)
         self._buffers.pop(key, None)
@@ -520,18 +565,17 @@ class SingleInstanceServer(QObject):
         if not raw:
             conn.disconnectFromServer()
             return
-        page = ""
-        search = ""
         try:
             data = json.loads(raw)
-            if isinstance(data, dict):
-                raw_page = str(data.get("page", "") or "").strip()
-                if raw_page in _VALID_PAGES:
-                    page = raw_page
-                search = str(data.get("search", "") or "").strip()[:_MAX_SEARCH_CHARS]
         except ValueError:
             conn.disconnectFromServer()
             return
+        if not isinstance(data, dict):
+            conn.disconnectFromServer()
+            return
+        raw_page = str(data.get("page", "") or "").strip()
+        page = raw_page if raw_page in _VALID_PAGES else ""
+        search = str(data.get("search", "") or "").strip()[:_MAX_SEARCH_CHARS]
         self._bridge.activateRequested.emit(page, search)
         conn.disconnectFromServer()
 

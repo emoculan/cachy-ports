@@ -582,7 +582,11 @@ impl KRunnerService {
 
         spawn_blocking(move || {
             let effective = if action_id.is_empty() {
-                if m.url.is_some() { "open" } else { "doctor" }
+                if m.url.as_deref().is_some_and(is_safe_local_url) {
+                    "open"
+                } else {
+                    "doctor"
+                }
             } else {
                 action_id.as_str()
             };
